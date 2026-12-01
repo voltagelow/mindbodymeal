@@ -49,12 +49,19 @@ Open `/app?demo=1` to load two weeks of sample data.
 
 ## Deploy for free
 1. Push to GitHub, then on vercel.com choose **Add New → Project** and import the repo.
-2. Add `GEMINI_API_KEY` under Settings → Environment Variables (optional).
-3. Under Settings → Domains, add `mindbodymeal.com` and `www.mindbodymeal.com`.
-4. In GoDaddy, go to **DNS** for the domain:
+2. Set the production framework preset to **Next.js** and leave build settings at their detected defaults.
+3. Add `GEMINI_API_KEY` under **Settings → Environment Variables** for all environments (optional).
+4. Deploy, then run a production smoke test at the generated `*.vercel.app` URL:
+   - `/` renders the landing page
+   - `/app` renders the onboarding flow
+   - `/manifest.webmanifest` returns the PWA manifest
+   - `/api/parse` and `/api/ask` return offline responses when no key is configured
+5. Under **Settings → Domains**, add `mindbodymeal.com` and `www.mindbodymeal.com`.
+6. In the domain DNS provider:
    - Remove the Website Builder connection, or the `A @` record that points to it.
    - Add `A  @  76.76.21.21`
    - Add `CNAME  www  cname.vercel-dns.com`
    - Use the exact values Vercel shows if they differ.
+7. In Vercel, set `mindbodymeal.com` as the canonical/primary domain and enable redirects for `www`.
 
 _Nutrition values are estimates and not medical advice._
