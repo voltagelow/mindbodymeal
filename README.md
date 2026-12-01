@@ -65,3 +65,14 @@ Open `/app?demo=1` to load two weeks of sample data.
 7. In Vercel, set `mindbodymeal.com` as the canonical/primary domain and enable redirects for `www`.
 
 _Nutrition values are estimates and not medical advice._
+
+## Feature roadmap and Claude automation
+
+Track shipped and proposed features in the [MindBodyMeal Feature Roadmap](https://github.com/users/voltagelow/projects/1/views/1). To ask Claude to implement an issue, add the `ai-ready` label after reviewing its requirements and acceptance criteria.
+
+Before the workflow can run:
+1. Install the [Claude GitHub App](https://github.com/apps/claude) for this repository.
+2. Sign in to Claude Code with your Pro account and run `claude setup-token` locally. Add the generated token as a `CLAUDE_CODE_OAUTH_TOKEN` repository secret under **Settings → Secrets and variables → Actions**. Never paste the token into chat or commit it.
+3. Ensure the workflow files are merged into `main`.
+
+This uses your Pro plan's Claude Code allowance, subject to its usage limits. Don't enable paid usage credits if you want to avoid additional charges. Claude opens a pull request but does not merge it. Review the changes and CI checks, inspect the Vercel preview, then merge to deploy to production. The workflows are in `.github/workflows/claude-feature.yml` and `.github/workflows/ci.yml`.
