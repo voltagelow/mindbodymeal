@@ -43,7 +43,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />Data is stored on this device.</div>
+        <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />Data is stored on this device.
+          <div className="mt-3 flex gap-3">
+            <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
+            <a href="https://shubham-joshi.com/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">Developer</a>
+          </div>
+        </div>
       </aside>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">{children}</main>
