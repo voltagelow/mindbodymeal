@@ -58,10 +58,10 @@ Open `/app?demo=1` to load two weeks of sample data.
    - `/api/parse` and `/api/ask` return offline responses when no key is configured
 5. Under **Settings → Domains**, add `mindbodymeal.com` and `www.mindbodymeal.com`.
 6. In the domain DNS provider:
-   - Remove the Website Builder connection, or the `A @` record that points to it.
-   - Add `A  @  76.76.21.21`
-   - Add `CNAME  www  cname.vercel-dns.com`
-   - Use the exact values Vercel shows if they differ.
+   - Replace the existing apex `A` records with `A  @  216.198.79.1`.
+   - Replace the `www` record with `CNAME  www  8bd873f2e77397d8.vercel-dns-017.com`.
+   - Keep existing `MX` and `TXT` records for email and domain verification.
+   - Use the exact values shown in the Vercel project's **Settings → Domains** if they differ.
 7. In Vercel, set `mindbodymeal.com` as the canonical/primary domain and enable redirects for `www`.
 
 _Nutrition values are estimates and not medical advice._
