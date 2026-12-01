@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MindBodyMeal
 
-## Getting Started
+**Voice-first nutrition & fitness companion.** Say what you ate, get calories and macros instantly, follow a personalised daily meal and workout plan, and ask an AI coach anything.
 
-First, run the development server:
+Live: https://mindbodymeal.com
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+- **Voice logging:** "two eggs, toast with butter and a latte" becomes itemised calories, protein, carbs and fat (Web Speech API, editable before saving)
+- **Personalised targets:** Mifflin-St Jeor BMR × activity, adjusted for the goal (lose, maintain or gain)
+- **Daily plan:** meals filtered by diet (omnivore, vegetarian, vegan, pescatarian) plus a goal-specific workout
+- **AI coach:** answers use today's intake as context; voice or text
+- **Progress:** 14-day calorie chart vs. goal, macro balance, hydration, streaks
+- **Private and local-first:** no account; data lives in `localStorage`, with export and reset
+- **Installable PWA**, dark mode, responsive (bottom nav on mobile, sidebar on desktop)
+- **Always works:** with no AI key, or when the free quota runs out, it falls back to a built-in food table of about 65 common foods (including Indian staples) and canned coach answers
+
+## Stack (all free tier)
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router) · React 19 · TypeScript |
+| Styling | Tailwind CSS v4 |
+| Voice | Browser Web Speech API |
+| AI | Google Gemini free tier via REST, behind server routes with per-IP rate limiting |
+| Storage | `localStorage` (`useSyncExternalStore` store) |
+| Hosting | Vercel Hobby |
+
+```
+src/
+  app/
+    page.tsx            landing page
+    app/                the app: Today, Log, Plan, Ask, Progress (+ onboarding gate in layout)
+    api/parse/route.ts  meal text -> food items (Gemini JSON mode, offline parser fallback)
+    api/ask/route.ts    coach Q&A (Gemini, keyword fallback)
+  lib/
+    nutrition.ts        targets, totals, streaks
+    foods.ts, parse.ts  offline food table + natural-language parser
+    plan.ts             deterministic daily meal and workout plan
+    store.ts            local-first state
+    useSpeech.ts        speech-to-text hook
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
+```bash
+npm install
+cp .env.example .env.local   # optional: add GEMINI_API_KEY
+npm run dev                  # http://localhost:3000
+```
+Open `/app?demo=1` to load two weeks of sample data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy for free
+1. Push to GitHub, then on vercel.com choose **Add New → Project** and import the repo.
+2. Add `GEMINI_API_KEY` under Settings → Environment Variables (optional).
+3. Under Settings → Domains, add `mindbodymeal.com` and `www.mindbodymeal.com`.
+4. In GoDaddy, go to **DNS** for the domain:
+   - Remove the Website Builder connection, or the `A @` record that points to it.
+   - Add `A  @  76.76.21.21`
+   - Add `CNAME  www  cname.vercel-dns.com`
+   - Use the exact values Vercel shows if they differ.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+_Nutrition values are estimates and not medical advice._
