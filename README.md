@@ -2,7 +2,7 @@
 
 **Voice-first nutrition & fitness companion.** Say what you ate, get calories and macros instantly, follow a personalised daily meal and workout plan, and ask an AI coach anything.
 
-Live: https://mindbodymeal.com
+Live: https://mindbodymeal.vercel.app
 
 ## Features
 - **Voice logging:** "two eggs, toast with butter and a latte" becomes itemised calories, protein, carbs and fat (Web Speech API, editable before saving)
