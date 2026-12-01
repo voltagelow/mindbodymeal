@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { DeveloperInfo } from "@/components/DeveloperInfo";
 
 const FEATURES = [
   { icon: "🎙️", title: "Just say what you ate", body: "“Two eggs, toast with butter and a latte.” Calories and macros are logged in seconds. No searching, no scanning." },
@@ -24,6 +25,7 @@ export default function Home() {
         <nav className="flex items-center gap-6 text-sm">
           <a href="#features" className="hidden text-muted hover:text-fg sm:block">Features</a>
           <a href="#how" className="hidden text-muted hover:text-fg sm:block">How it works</a>
+          <a href="#developer" className="hidden text-muted hover:text-fg sm:block">Developer</a>
           <Link href="/app" className="rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Open app</Link>
         </nav>
       </header>
@@ -77,6 +79,8 @@ export default function Home() {
           <Link href="/app" className="mt-6 inline-block rounded-full bg-white px-6 py-3 font-medium text-brand-700 hover:bg-brand-50">Open MindBodyMeal</Link>
         </div>
       </section>
+
+      <DeveloperInfo />
 
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
         © 2026 MindBodyMeal · Nutrition estimates are approximate and not medical advice.
