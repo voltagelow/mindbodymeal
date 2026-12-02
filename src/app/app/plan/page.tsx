@@ -4,15 +4,7 @@ import { useStore } from "@/lib/store";
 import { targets } from "@/lib/nutrition";
 import { dailyPlan } from "@/lib/plan";
 import { Card } from "@/components/ui";
-import type { SupplementTiming } from "@/lib/types";
-
-const TIMING_LABELS: Record<SupplementTiming, string> = {
-  morning: "Morning",
-  "with-meal": "With a meal",
-  "before-workout": "Before workout",
-  evening: "Evening",
-  unsure: "Not sure",
-};
+import { SUPPLEMENT_TIMING_LABELS } from "@/lib/supplements";
 
 export default function Plan() {
   const { profile } = useStore();
@@ -54,14 +46,19 @@ export default function Plan() {
 
       {(profile.workHours || profile.supplements?.length) && (
         <Card>
-          <h2 className="font-semibold">Your routine</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">Your routine</h2>
+            <Link href="/app/profile/supplements" className="text-sm font-medium text-brand-600">
+              {profile.supplements?.length ? "Edit supplements" : "Add supplements"}
+            </Link>
+          </div>
           {profile.workHours && <p className="mt-2 text-sm text-muted">Usual work hours: {profile.workHours.start}–{profile.workHours.end}</p>}
           {profile.supplements?.length ? (
             <ul className="mt-3 space-y-2 text-sm">
               {profile.supplements.map((supplement, index) => (
                 <li key={`${supplement.name}-${index}`} className="flex justify-between gap-3">
                   <span>{supplement.name}</span>
-                  <span className="text-muted">{TIMING_LABELS[supplement.timing]}</span>
+                  <span className="text-muted">{SUPPLEMENT_TIMING_LABELS[supplement.timing]}</span>
                 </li>
               ))}
             </ul>

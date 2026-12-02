@@ -48,7 +48,7 @@ npm run dev                  # http://localhost:3000
 Open `/app?demo=1` to load two weeks of sample data.
 
 ## Sign-in (Firebase email link, Spark plan)
-Optional account sign-in lives at `/signin`. Signed-in profile setup includes preset avatars, editable target estimates, optional work hours, and an optional supplement list. No photos or supplement dosages are collected. Meal logs remain local to the device.
+Optional account sign-in lives at `/signin`. Signed-in profile setup includes preset avatars and editable target estimates. Work hours are optional during setup; supplement names and usual timing can be added later from Today or Plan. No photos or supplement dosages are collected. Meal logs remain local to the device.
 1. In the [Firebase console](https://console.firebase.google.com) create a project on the **Spark (free)** plan. Do not add billing or upgrade to Blaze.
 2. **Build → Authentication → Sign-in method**: enable **Email/Password** and turn on **Email link (passwordless sign-in)**.
 3. **Authentication → Settings → Authorized domains**: add `localhost`, your `*.vercel.app` domain, `mindbodymeal.com` and `www.mindbodymeal.com`.

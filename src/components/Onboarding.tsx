@@ -3,7 +3,7 @@ import { useState } from "react";
 import { actions } from "@/lib/store";
 import { demoState } from "@/lib/demo";
 import { targets } from "@/lib/nutrition";
-import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement, SupplementTiming } from "@/lib/types";
+import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "@/lib/types";
 import { Logo } from "./Logo";
 import { Btn, Card, GhostBtn } from "./ui";
 
@@ -50,24 +50,17 @@ const ACTS: Opt<Activity>[] = [
   { v: "active", label: "Very active", sub: "Daily training or physical job" },
 ];
 const AVATARS: { id: AvatarId; icon: string; label: string }[] = [
+  { id: "woman", icon: "👩", label: "Woman" },
+  { id: "man", icon: "👨", label: "Man" },
+  { id: "person", icon: "🧑", label: "Person" },
+  { id: "fox", icon: "🦊", label: "Fox" },
+  { id: "cat", icon: "🐈", label: "Cat" },
+  { id: "panda", icon: "🐼", label: "Panda" },
   { id: "sun", icon: "☀️", label: "Sun" },
   { id: "leaf", icon: "🌿", label: "Leaf" },
   { id: "moon", icon: "🌙", label: "Moon" },
   { id: "mountain", icon: "⛰️", label: "Mountain" },
   { id: "wave", icon: "🌊", label: "Wave" },
-];
-const SUPPLEMENT_TIMES: Opt<SupplementTiming>[] = [
-  { v: "morning", label: "Morning" },
-  { v: "with-meal", label: "With a meal" },
-  { v: "before-workout", label: "Before workout" },
-  { v: "evening", label: "Evening" },
-  { v: "unsure", label: "Not sure" },
-];
-const GENDER_OPTIONS: Opt<Gender>[] = [
-  { v: "woman", label: "Woman" },
-  { v: "man", label: "Man" },
-  { v: "nonbinary", label: "Non-binary" },
-  { v: "prefer-not-to-say", label: "Prefer not to say" },
 ];
 const MACRO_FIELDS: { key: MacroKey; label: string; unit: string; min: number; max: number }[] = [
   { key: "kcal", label: "Calories", unit: "kcal", min: 1000, max: 5000 },
@@ -131,20 +124,12 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
           </div>
           <p className="mt-2 text-xs text-muted">Preset avatars only. No photo is uploaded or stored.</p>
         </fieldset>
-        <label className="block text-sm">Gender <span className="text-muted">(optional)</span>
-          <select value={p.gender ?? ""} onChange={(e) => up({ gender: GENDER_OPTIONS.find((option) => option.v === e.target.value)?.v ?? null })}
-            className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2">
-            <option value="">Select an option</option>
-            {GENDER_OPTIONS.map((option) => <option key={option.v} value={option.v}>{option.label}</option>)}
-          </select>
-          <span className="mt-1 block text-xs text-muted">This is not used to calculate targets.</span>
-        </label>
       </div>
     ) },
     { title: "What's your main goal?", valid: p.goal !== null, body: <Choices opts={GOALS} value={p.goal} onPick={(goal) => up({ goal })} /> },
     { title: "A few details", valid: isValidDetails(p), body: (
       <div className="space-y-4">
-        <div role="group" aria-label="Sex used for the calorie estimate" className="grid grid-cols-2 gap-2">
+        <div role="group" aria-label="Gender used for the calorie estimate" className="grid grid-cols-2 gap-2">
           {(["female", "male"] as const).map((sex) => (
             <button key={sex} type="button" aria-pressed={p.sex === sex} onClick={() => up({ sex })}
               className={`rounded-xl border px-4 py-3 capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${p.sex === sex ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>{sex}</button>
@@ -163,7 +148,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
         <div><h2 className="mb-2 text-sm font-medium">Any diet preference?</h2><Choices opts={DIETS} value={p.diet} onPick={(diet) => up({ diet })} cols /></div>
       </div>
     ) },
-    { title: "Your routine (optional)", valid: isValidRoutine(p) && isValidSupplements(p.supplements), body: (
+    { title: "Your routine (optional)", valid: isValidRoutine(p), body: (
       <div className="space-y-5">
         <fieldset>
           <legend className="text-sm font-medium">Usual work or office hours</legend>
@@ -178,32 +163,6 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
             </label>
           </div>
           <p className="mt-2 text-xs text-muted">Leave both blank if they don&apos;t apply. Saved for future meal-timing personalization.</p>
-        </fieldset>
-        <fieldset>
-          <legend className="text-sm font-medium">Supplements you already take</legend>
-          <p className="mt-1 text-xs text-muted">Names and your usual timing only; no dosages or medical details.</p>
-          <div className="mt-3 space-y-3">
-            {p.supplements.map((supplement, index) => (
-              <div key={index} className="rounded-xl border border-line p-3">
-                <div className="flex gap-2">
-                  <label className="flex-1 text-xs text-muted">Supplement name
-                    <input maxLength={60} value={supplement.name} onChange={(e) => updateSupplement(index, { name: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg" placeholder="e.g. Vitamin D" />
-                  </label>
-                  <button type="button" aria-label={`Remove supplement ${index + 1}`} onClick={() => up({ supplements: p.supplements.filter((_, i) => i !== index) })}
-                    className="self-end rounded-lg px-2 py-2 text-sm text-muted hover:text-fg">Remove</button>
-                </div>
-                <label className="mt-3 block text-xs text-muted">Usual timing
-                  <select value={supplement.timing} onChange={(e) => updateSupplement(index, { timing: e.target.value as SupplementTiming })}
-                    className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg">
-                    {SUPPLEMENT_TIMES.map((option) => <option key={option.v} value={option.v}>{option.label}</option>)}
-                  </select>
-                </label>
-              </div>
-            ))}
-          </div>
-          {p.supplements.length < 10 && <button type="button" onClick={() => up({ supplements: [...p.supplements, { name: "", timing: "unsure" }] })}
-            className="mt-3 text-sm font-medium text-brand-600 hover:text-brand-700">+ Add a supplement</button>}
         </fieldset>
       </div>
     ) },
@@ -249,10 +208,6 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
     } finally {
       setSaving(false);
     }
-  }
-
-  function updateSupplement(index: number, patch: Partial<Supplement>) {
-    up({ supplements: p.supplements.map((supplement, i) => i === index ? { ...supplement, ...patch } : supplement) });
   }
 
   return (
