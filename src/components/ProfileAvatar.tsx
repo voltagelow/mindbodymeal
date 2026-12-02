@@ -1,6 +1,12 @@
 import type { AvatarId } from "@/lib/types";
 
 const ICONS: Record<AvatarId, string> = {
+  woman: "👩",
+  man: "👨",
+  person: "🧑",
+  fox: "🦊",
+  cat: "🐈",
+  panda: "🐼",
   sun: "☀️",
   leaf: "🌿",
   moon: "🌙",

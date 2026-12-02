@@ -1,7 +1,7 @@
 export type Goal = "lose" | "maintain" | "gain";
 export type Diet = "omnivore" | "vegetarian" | "vegan" | "pescatarian";
 export type Activity = "sedentary" | "light" | "moderate" | "active";
-export type AvatarId = "sun" | "leaf" | "moon" | "mountain" | "wave";
+export type AvatarId = "woman" | "man" | "person" | "fox" | "cat" | "panda" | "sun" | "leaf" | "moon" | "mountain" | "wave";
 export type Gender = "woman" | "man" | "nonbinary" | "prefer-not-to-say";
 export type SupplementTiming = "morning" | "with-meal" | "before-workout" | "evening" | "unsure";
 

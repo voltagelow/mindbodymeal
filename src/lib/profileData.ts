@@ -1,11 +1,11 @@
-import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement, SupplementTiming } from "./types";
+import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "./types";
+import { SUPPLEMENT_TIMINGS } from "./supplements.ts";
 
 const GOALS: Goal[] = ["lose", "maintain", "gain"];
 const DIETS: Diet[] = ["omnivore", "vegetarian", "vegan", "pescatarian"];
 const ACTIVITIES: Activity[] = ["sedentary", "light", "moderate", "active"];
-const AVATARS: AvatarId[] = ["sun", "leaf", "moon", "mountain", "wave"];
+const AVATARS: AvatarId[] = ["woman", "man", "person", "fox", "cat", "panda", "sun", "leaf", "moon", "mountain", "wave"];
 const GENDERS: Gender[] = ["woman", "man", "nonbinary", "prefer-not-to-say"];
-const SUPPLEMENT_TIMES: SupplementTiming[] = ["morning", "with-meal", "before-workout", "evening", "unsure"];
 const MACROS = ["kcal", "protein", "carbs", "fat"] as const;
 const MACRO_KEYS = new Set<string>(MACROS);
 const MACRO_LIMITS: Record<keyof Macros, [number, number]> = {
@@ -70,7 +70,7 @@ export function parseProfile(value: unknown): Profile | null {
     supplements = [];
     for (const item of rawSupplements) {
       if (!isRecord(item) || typeof item.name !== "string" || !item.name.trim() || item.name.length > 60
-        || !isOneOf(item.timing, SUPPLEMENT_TIMES)) return null;
+        || !isOneOf(item.timing, SUPPLEMENT_TIMINGS)) return null;
       supplements.push({ name: item.name.trim(), timing: item.timing });
     }
   }
