@@ -56,8 +56,28 @@ export interface Entry {
   items: FoodItem[];
 }
 
+/** What the client did about one planned item. The title is kept so history survives plan changes. */
+export interface Check {
+  status: "done" | "changed" | "skipped";
+  title: string;
+  at: number;
+  note?: string;
+}
+
+export interface LoggedActivity { name: string; minutes: number; at: number }
+
+export interface DayRecord {
+  checks: Record<string, Check>;
+  activities: Record<string, LoggedActivity>;
+  weightKg?: number;
+  mood?: number;
+  sleepHours?: number;
+  note?: string;
+}
+
 export interface AppState {
   profile: Profile | null;
   logs: Record<string, Entry[]>;
   water: Record<string, number>;
+  days: Record<string, DayRecord>;
 }

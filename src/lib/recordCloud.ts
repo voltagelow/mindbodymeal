@@ -1,15 +1,17 @@
 import {
-  collection, deleteDoc, doc, increment, onSnapshot, query, serverTimestamp, setDoc, where, documentId,
+  collection, deleteDoc, deleteField, doc, increment, onSnapshot, query, serverTimestamp, setDoc, where, documentId,
   type FirestoreError,
 } from "firebase/firestore";
-import type { Entry } from "./types";
+import type { DayRecord, Entry } from "./types";
 import { getFirebaseFirestore, isFirebaseConfigured } from "./firebase";
 import { groupByDay, parseEntry, parseWater, SYNC_DAYS } from "./recordData";
+import { parseDay, type DayPatch } from "./dayData";
 import { dayKey } from "./nutrition";
 
 export interface RecordsUpdate {
   logs?: Record<string, Entry[]>;
   water?: Record<string, number>;
+  days?: Record<string, DayRecord>;
   fromCache: boolean;
   pending: boolean;
   invalid: number;
@@ -27,6 +29,7 @@ export function watchRecords(
   uid: string,
   onEntries: (update: RecordsUpdate) => void,
   onWater: (update: RecordsUpdate) => void,
+  onDays: (update: RecordsUpdate) => void,
   onError: (error: FirestoreError) => void,
 ): () => void {
   const db = firestore(uid);
@@ -60,7 +63,21 @@ export function watchRecords(
       onWater({ water, fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites, invalid });
     }, onError);
 
-  return () => { stopEntries(); stopWater(); };
+  const stopDays = onSnapshot(
+    query(collection(db, "users", uid, "days"), where(documentId(), ">=", since)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      const days: Record<string, DayRecord> = {};
+      let invalid = 0;
+      for (const d of snap.docs) {
+        const record = parseDay(d.id, d.data());
+        if (record) days[d.id] = record;
+        else invalid++;
+      }
+      onDays({ days, fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites, invalid });
+    }, onError);
+
+  return () => { stopEntries(); stopWater(); stopDays(); };
 }
 
 export async function saveEntry(uid: string, day: string, entry: Entry): Promise<void> {
@@ -79,4 +96,10 @@ export async function deleteEntry(uid: string, id: string): Promise<void> {
 export async function changeWater(uid: string, day: string, delta: number): Promise<void> {
   await setDoc(doc(firestore(uid), "users", uid, "water", day),
     { glasses: increment(delta), updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/** Merges only the changed values, so edits on two devices don't overwrite each other. */
+export async function changeDay(uid: string, day: string, patch: DayPatch): Promise<void> {
+  const data = JSON.parse(JSON.stringify(patch), (_key, value) => (value === null ? deleteField() : value));
+  await setDoc(doc(firestore(uid), "users", uid, "days", day), { ...data, updatedAt: serverTimestamp() }, { merge: true });
 }

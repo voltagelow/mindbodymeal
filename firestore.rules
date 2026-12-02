@@ -47,6 +47,28 @@ service cloud.firestore {
           && request.resource.data.glasses <= 100
           && request.resource.data.updatedAt == request.time;
       }
+
+      // What the client did on a day. Only the client can change it.
+      match /days/{day} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['checks', 'activities', 'weightKg', 'mood', 'sleepHours', 'note', 'updatedAt'])
+          && request.resource.data.get('checks', {}) is map
+          && request.resource.data.get('checks', {}).size() <= 60
+          && request.resource.data.get('activities', {}) is map
+          && request.resource.data.get('activities', {}).size() <= 30
+          && request.resource.data.get('weightKg', 60) is number
+          && request.resource.data.get('weightKg', 60) >= 30
+          && request.resource.data.get('weightKg', 60) <= 350
+          && request.resource.data.get('mood', 1) in [1, 2, 3, 4, 5]
+          && request.resource.data.get('sleepHours', 0) is number
+          && request.resource.data.get('sleepHours', 0) >= 0
+          && request.resource.data.get('sleepHours', 0) <= 24
+          && request.resource.data.get('note', '') is string
+          && request.resource.data.get('note', '').size() <= 500
+          && request.resource.data.updatedAt == request.time;
+      }
     }
   }
 }

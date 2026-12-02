@@ -25,6 +25,6 @@ export function demoState(): AppState {
   }
   return {
     profile: { name: "Alex", sex: "female", age: 29, heightCm: 168, weightKg: 64, goal: "lose", diet: "omnivore", activity: "moderate" },
-    logs, water,
+    logs, water, days: {},
   };
 }

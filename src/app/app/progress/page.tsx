@@ -5,7 +5,7 @@ import { demoState } from "@/lib/demo";
 import { Card, GhostBtn } from "@/components/ui";
 
 export default function Progress() {
-  const { profile, logs, water, sync } = useStore();
+  const { profile, logs, water, days: dayRecords, sync } = useStore();
   const onAccount = sync.status !== "off";
   if (!profile) return null;
   const t = targets(profile);
@@ -97,7 +97,7 @@ export default function Progress() {
         </div>
         <div className="flex flex-wrap gap-2">
           <GhostBtn onClick={() => {
-            const blob = new Blob([JSON.stringify({ profile, logs, water }, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify({ profile, logs, water, days: dayRecords }, null, 2)], { type: "application/json" });
             const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mindbodymeal-data.json"; a.click();
           }}>Export</GhostBtn>
           {!onAccount && <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>}

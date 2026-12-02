@@ -1,7 +1,7 @@
 import test, { after, before, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, documentId, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, where } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, documentId, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, where } from "firebase/firestore";
 
 let env;
 before(async () => {
@@ -20,7 +20,8 @@ const entry = (extra = {}) => ({
 });
 const water = (extra = {}) => ({ glasses: 2, updatedAt: serverTimestamp(), ...extra });
 const profile = () => ({ profile: { name: "A" }, updatedAt: serverTimestamp() });
-const docs = { "users/alice": profile, "users/alice/entries/e1": entry, "users/alice/water/2026-12-02": water };
+const day = (extra = {}) => ({ checks: { workout: { status: "done", title: "Yoga", at: 1 } }, updatedAt: serverTimestamp(), ...extra });
+const docs = { "users/alice/days/2026-12-02": day, "users/alice": profile, "users/alice/entries/e1": entry, "users/alice/water/2026-12-02": water };
 
 for (const [path, make] of Object.entries(docs)) {
   test(`owner can write, read and delete ${path}`, async () => {
@@ -65,6 +66,15 @@ test("malformed records are denied", async () => {
     await assertFails(setDoc(ref, entry(bad)));
   await assertFails(setDoc(doc(alice(), "users/alice/water/today"), water()));
   await assertFails(setDoc(doc(alice(), "users/alice/water/2026-12-02"), water({ glasses: 1.5 })));
+});
+
+test("day records can be merged and cleared, but not malformed", async () => {
+  const ref = doc(alice(), "users/alice/days/2026-12-02");
+  const merge = (data) => setDoc(ref, { ...data, updatedAt: serverTimestamp() }, { merge: true });
+  await assertSucceeds(merge({ mood: 4 }));
+  await assertSucceeds(merge({ checks: { a: { status: "done", title: "A", at: 1 } } }));
+  await assertSucceeds(merge({ checks: { a: deleteField() }, mood: deleteField() }));
+  for (const bad of [{ mood: 9 }, { weightKg: 5 }, { sleepHours: 30 }, { note: "x".repeat(501) }, { plan: {} }, { checks: [] }]) await assertFails(merge(bad));
 });
 
 test("unlisted collections are denied even to the owner", async () => {

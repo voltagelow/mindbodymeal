@@ -3,10 +3,11 @@ import { useSyncExternalStore } from "react";
 import type { AppState, Entry, Profile } from "./types";
 import { dayKey } from "./nutrition";
 import { allowedWaterDelta, parseEntry, syncErrorMessage } from "./recordData";
-import { changeWater, deleteEntry, saveEntry, watchRecords, type RecordsUpdate } from "./recordCloud";
+import { applyPatch, EMPTY_DAY, parseDay, type DayPatch } from "./dayData";
+import { changeDay, changeWater, deleteEntry, saveEntry, watchRecords, type RecordsUpdate } from "./recordCloud";
 
 const KEY = "mbm:v1";
-const EMPTY: AppState = { profile: null, logs: {}, water: {} };
+const EMPTY: AppState = { profile: null, logs: {}, water: {}, days: {} };
 
 export interface SyncState {
   status: "off" | "loading" | "ready" | "error";
@@ -23,7 +24,7 @@ const OFF: SyncState = { status: "off", message: "", pending: false, offline: fa
 const EMPTY_STORE: StoreState = { ...EMPTY, sync: OFF };
 let state: StoreState = EMPTY_STORE;
 // While signed in, `state` holds account records and these hold the device's own.
-let device: Pick<AppState, "logs" | "water"> = { logs: {}, water: {} };
+let device: Pick<AppState, "logs" | "water" | "days"> = { logs: {}, water: {}, days: {} };
 let accountUid: string | null = null;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -33,7 +34,7 @@ function load() {
   loaded = true;
   try {
     const saved: AppState = { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
-    state = { profile: saved.profile, logs: saved.logs, water: saved.water, sync: OFF };
+    state = { profile: saved.profile, logs: saved.logs, water: saved.water, days: saved.days, sync: OFF };
   } catch { state = EMPTY_STORE; }
 }
 
@@ -45,7 +46,7 @@ function publish(next: StoreState) {
 function set(patch: Partial<AppState>) {
   const next = { ...state, ...patch };
   // Account records are never written to this device's storage.
-  const records = accountUid ? device : { logs: next.logs, water: next.water };
+  const records = accountUid ? device : { logs: next.logs, water: next.water, days: next.days };
   localStorage.setItem(KEY, JSON.stringify({ profile: next.profile, ...records }));
   publish(next);
 }
@@ -65,31 +66,32 @@ export function startAccountSync(uid: string): () => void {
   load();
   if (accountUid) throw new Error("Account sync is already running.");
   accountUid = uid;
-  device = { logs: state.logs, water: state.water };
-  const hasDeviceRecords = Object.values(device.logs).some((e) => e.length) || Object.values(device.water).some((n) => n > 0);
-  publish({ ...state, logs: {}, water: {}, sync: { ...OFF, status: "loading", hasDeviceRecords } });
+  device = { logs: state.logs, water: state.water, days: state.days };
+  const hasDeviceRecords = Object.values(device.logs).some((e) => e.length) || Object.values(device.water).some((n) => n > 0) || Object.keys(device.days).length > 0;
+  publish({ ...state, logs: {}, water: {}, days: {}, sync: { ...OFF, status: "loading", hasDeviceRecords } });
 
   let active = true;
-  const latest: { entries?: RecordsUpdate; water?: RecordsUpdate } = {};
-  const confirmed = { entries: false, water: false };
+  const latest: { entries?: RecordsUpdate; water?: RecordsUpdate; days?: RecordsUpdate } = {};
+  const confirmed = { entries: false, water: false, days: false };
 
   const fail = (message: string) => {
     if (!active) return;
-    publish({ ...state, logs: {}, water: {}, sync: { ...state.sync, status: "error", message } });
+    publish({ ...state, logs: {}, water: {}, days: {}, sync: { ...state.sync, status: "error", message } });
   };
-  const receive = (kind: "entries" | "water", update: RecordsUpdate) => {
+  const receive = (kind: "entries" | "water" | "days", update: RecordsUpdate) => {
     if (!active || state.sync.status === "error") return;
     latest[kind] = update;
     if (!update.fromCache) confirmed[kind] = true;
-    const all = [latest.entries, latest.water];
+    const all = [latest.entries, latest.water, latest.days];
     const invalid = all.reduce((n, u) => n + (u?.invalid ?? 0), 0);
     publish({
       ...state,
       logs: update.logs ?? state.logs,
       water: update.water ?? state.water,
+      days: update.days ?? state.days,
       sync: {
         ...state.sync,
-        status: confirmed.entries && confirmed.water ? "ready" : "loading",
+        status: confirmed.entries && confirmed.water && confirmed.days ? "ready" : "loading",
         pending: all.some((u) => u?.pending),
         offline: all.some((u) => u?.fromCache),
         message: invalid ? `${invalid} saved record(s) couldn't be read and are hidden.` : state.sync.message,
@@ -99,7 +101,7 @@ export function startAccountSync(uid: string): () => void {
 
   let stop = () => {};
   try {
-    stop = watchRecords(uid, (u) => receive("entries", u), (u) => receive("water", u), (e) => fail(syncErrorMessage(e.code)));
+    stop = watchRecords(uid, (u) => receive("entries", u), (u) => receive("water", u), (u) => receive("days", u), (e) => fail(syncErrorMessage(e.code)));
   } catch (error) {
     fail(error instanceof Error ? error.message : syncErrorMessage(undefined));
   }
@@ -139,7 +141,7 @@ export const actions = {
       save(accountUid, saveEntry(accountUid, day, e));
       return;
     }
-    set({ logs: { ...state.logs, [day]: [...(state.logs[day] ?? []), e] } });
+    set({ logs: { ...state.logs, [day]: [...(state.logs[day] ?? []).filter((x) => x.id !== e.id), e] } });
   },
   removeEntry: (id: string, day = dayKey()) => {
     if (accountUid) {
@@ -161,6 +163,17 @@ export const actions = {
       return;
     }
     set({ water: { ...state.water, [day]: Math.max(0, current + delta) } });
+  },
+  patchDay: (patch: DayPatch, day = dayKey()) => {
+    const next = applyPatch(state.days[day] ?? EMPTY_DAY, patch);
+    if (!parseDay(day, next)) throw new Error("Check the values you entered.");
+    if (accountUid) {
+      assertWritable();
+      setSync({ message: "" });
+      save(accountUid, changeDay(accountUid, day, patch));
+      return;
+    }
+    set({ days: { ...state.days, [day]: next } });
   },
   // Demo data and reset only ever affect this device, never an account.
   replace: (s: AppState) => { if (!accountUid) set(s); },

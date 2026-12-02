@@ -23,9 +23,8 @@ type AccountState =
 
 const NAV = [
   { href: "/app", label: "Today", icon: "◎" },
-  { href: "/app/plan", label: "Plan", icon: "▦" },
-  { href: "/app/log", label: "Log", icon: "🎙️", primary: true },
-  { href: "/app/ask", label: "Ask", icon: "✦" },
+  { href: "/app/plan", label: "My Plan", icon: "▦" },
+  { href: "/app/ask", label: "Ask AI", icon: "✦" },
   { href: "/app/progress", label: "Progress", icon: "▲" },
 ];
 
@@ -233,7 +232,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <nav className="mt-10 flex flex-col gap-1">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href || (n.href === "/app" && path === "/app/log") ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
               <span className="w-5 text-center" aria-hidden>{n.icon}</span>{n.label}
             </Link>
           ))}
@@ -246,7 +245,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />
-          {account.status === "ready" ? "Your profile, meals and water are saved to your account." : "Your data is stored on this device."}
+          {account.status === "ready" ? "Your profile and everything you log are saved to your account." : "Your data is stored on this device."}
           {account.status === "ready" ? <p className="mt-3 truncate">Signed in as {getFirebaseAuth()?.currentUser?.email ?? "your account"}</p> : <div className="mt-3"><Link href="/signin" className="hover:text-fg">Sign in</Link></div>}
           <div className="mt-3 flex gap-3">
             <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
@@ -276,17 +275,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-around border-t border-line bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur md:hidden">
-        {NAV.map((n) =>
-          n.primary ? (
-            <Link key={n.href} href={n.href} aria-label={n.label}
-              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-2xl text-white shadow-lg">{n.icon}</Link>
-          ) : (
+        {NAV.map((n) => (
             <Link key={n.href} href={n.href}
-              className={`flex flex-col items-center gap-0.5 px-2 text-[11px] font-medium ${path === n.href ? "text-brand-600" : "text-muted"}`}>
+              className={`flex flex-col items-center gap-0.5 px-2 text-[11px] font-medium ${(path === n.href || (n.href === "/app" && path === "/app/log")) ? "text-brand-600" : "text-muted"}`}>
               <span className="text-lg leading-none" aria-hidden>{n.icon}</span>{n.label}
             </Link>
-          ),
-        )}
+        ))}
       </nav>
     </div>
   );
