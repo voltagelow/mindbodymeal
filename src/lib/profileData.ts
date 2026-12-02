@@ -1,8 +1,8 @@
-import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "./types";
+import type { Activity, AvatarId, Gender, Goal, Macros, Profile, Supplement } from "./types";
+import { DIETS, parseFoodPrefs } from "./foodPrefs.ts";
 import { parseSupplement } from "./supplements.ts";
 
 const GOALS: Goal[] = ["lose", "maintain", "gain"];
-const DIETS: Diet[] = ["omnivore", "vegetarian", "vegan", "pescatarian"];
 const ACTIVITIES: Activity[] = ["sedentary", "light", "moderate", "active"];
 const AVATARS: AvatarId[] = ["woman", "man", "person", "fox", "cat", "panda", "sun", "leaf", "moon", "mountain", "wave"];
 const GENDERS: Gender[] = ["woman", "man", "nonbinary", "prefer-not-to-say"];
@@ -75,6 +75,9 @@ export function parseProfile(value: unknown): Profile | null {
     }
   }
 
+  const food = value.food === undefined ? undefined : parseFoodPrefs(value.food);
+  if (food === null) return null;
+
   return {
     name: value.name.trim(),
     sex: value.sex,
@@ -89,5 +92,6 @@ export function parseProfile(value: unknown): Profile | null {
     ...(targetOverrides ? { targetOverrides } : {}),
     ...(workHours ? { workHours } : {}),
     ...(supplements ? { supplements } : {}),
+    ...(food ? { food } : {}),
   };
 }

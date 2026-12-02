@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyTotal, parseProductUrl, parseSupplement, readDirections, supplementSchedule } from "./supplements.ts";
+import { cleanProductUrl, dailyTotal, groupsOf, parseProductUrl, STACK_GROUPS, SUPPLEMENT_TIMINGS, parseSupplement, readDirections, supplementSchedule } from "./supplements.ts";
 
 const zinc = { name: "Zinc", timing: "with-meal" as const, dose: { count: 2, unit: "capsule" }, strength: { amount: 25, unit: "mg" } };
 
@@ -34,4 +34,17 @@ test("validation rejects bad links and amounts, keeps old records", () => {
   assert.equal(parseSupplement({ ...zinc, dose: { count: -1, unit: "capsule" } }), null);
   assert.equal(parseProductUrl("http://example.com"), null);
   assert.equal(parseProductUrl("https://example.com:8443/"), null);
+});
+
+test("long store links are shortened", () => {
+  const long = `https://www.amazon.in/Nordic-Naturals/dp/B000HDV7YS/ref=sr_1_4?dib=${"x".repeat(900)}&th=1`;
+  assert.equal(cleanProductUrl(long)?.href, "https://www.amazon.in/dp/B000HDV7YS");
+  assert.equal(cleanProductUrl("https://brand.com/p/zinc?variant=5&utm_source=x#top")?.href, "https://brand.com/p/zinc?variant=5");
+  assert.equal(cleanProductUrl("http://127.0.0.1/"), null);
+});
+
+test("every time belongs to exactly one section of the stack", () => {
+  for (const t of SUPPLEMENT_TIMINGS) assert.equal(STACK_GROUPS.filter((g) => (g.timings as readonly string[]).includes(t)).length, 1, t);
+  assert.deepEqual(groupsOf({ name: "X", timing: "morning", timings: ["morning", "bedtime"] }), ["morning", "night"]);
+  assert.deepEqual(groupsOf({ name: "X", timing: "with-meal" }), ["around"]);
 });

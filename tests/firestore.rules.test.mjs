@@ -72,6 +72,8 @@ test("day records can be merged and cleared, but not malformed", async () => {
   const ref = doc(alice(), "users/alice/days/2026-12-02");
   const merge = (data) => setDoc(ref, { ...data, updatedAt: serverTimestamp() }, { merge: true });
   await assertSucceeds(merge({ mood: 4 }));
+  await assertSucceeds(merge({ swaps: { lunch: { meal: "khichdi-curd", parts: { 0: "rice", 1: deleteField() } } } }));
+  await assertFails(merge({ swaps: { brunch: { meal: "x" } } }));
   await assertSucceeds(merge({ checks: { a: { status: "done", title: "A", at: 1 } } }));
   await assertSucceeds(merge({ checks: { a: deleteField() }, mood: deleteField() }));
   for (const bad of [{ mood: 9 }, { weightKg: 5 }, { sleepHours: 30 }, { note: "x".repeat(501) }, { plan: {} }, { checks: [] }]) await assertFails(merge(bad));

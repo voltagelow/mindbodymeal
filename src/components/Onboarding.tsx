@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { actions } from "@/lib/store";
 import { demoState } from "@/lib/demo";
+import { DIET_LABELS, DIETS } from "@/lib/foodPrefs";
 import { targets } from "@/lib/nutrition";
 import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "@/lib/types";
 import { Logo } from "./Logo";
@@ -39,10 +40,7 @@ const GOALS: Opt<Goal>[] = [
   { v: "maintain", label: "Maintain", sub: "Eat for energy & health" },
   { v: "gain", label: "Build muscle", sub: "Small surplus, high protein" },
 ];
-const DIETS: Opt<Diet>[] = [
-  { v: "omnivore", label: "Everything" }, { v: "vegetarian", label: "Vegetarian" },
-  { v: "vegan", label: "Vegan" }, { v: "pescatarian", label: "Pescatarian" },
-];
+const DIET_OPTIONS: Opt<Diet>[] = DIETS.map((v) => ({ v, label: DIET_LABELS[v] }));
 const ACTS: Opt<Activity>[] = [
   { v: "sedentary", label: "Mostly sitting", sub: "Desk job, little exercise" },
   { v: "light", label: "Lightly active", sub: "Walks, 1–2 workouts/week" },
@@ -145,7 +143,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
     { title: "Movement and food", valid: p.activity !== null && p.diet !== null, body: (
       <div className="space-y-5">
         <div><h2 className="mb-2 text-sm font-medium">How active are you?</h2><Choices opts={ACTS} value={p.activity} onPick={(activity) => up({ activity })} /></div>
-        <div><h2 className="mb-2 text-sm font-medium">Any diet preference?</h2><Choices opts={DIETS} value={p.diet} onPick={(diet) => up({ diet })} cols /></div>
+        <div><h2 className="mb-2 text-sm font-medium">Any diet preference?</h2><Choices opts={DIET_OPTIONS} value={p.diet} onPick={(diet) => up({ diet })} cols /></div>
       </div>
     ) },
     { title: "Your routine (optional)", valid: isValidRoutine(p), body: (

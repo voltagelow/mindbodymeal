@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { doneRate, planTotals } from "./adherence.ts";
 
-const profile = { name: "A", sex: "female" as const, age: 30, heightCm: 165, weightKg: 60, goal: "maintain" as const, diet: "vegan" as const, activity: "light" as const };
+const profile = { name: "A", sex: "female" as const, age: 30, heightCm: 165, weightKg: 60, goal: "maintain" as const, diet: "vegan" as const, activity: "light" as const, food: { allergies: [], avoid: [], regions: [], unavailable: [] } };
 const c = (status: "done" | "changed" | "skipped") => ({ status, title: "x", at: 1 });
 const days = ["2026-12-01", "2026-12-02", "2026-12-03"];
 

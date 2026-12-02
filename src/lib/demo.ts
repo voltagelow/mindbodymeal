@@ -24,7 +24,7 @@ export function demoState(): AppState {
     water[dayKey(d)] = 5 + (i % 4);
   }
   return {
-    profile: { name: "Alex", sex: "female", age: 29, heightCm: 168, weightKg: 64, goal: "lose", diet: "omnivore", activity: "moderate" },
+    profile: { name: "Alex", sex: "female", age: 29, heightCm: 168, weightKg: 64, goal: "lose", diet: "omnivore", activity: "moderate", food: { allergies: [], avoid: [], regions: [], unavailable: [] } },
     logs, water, days: {},
   };
 }

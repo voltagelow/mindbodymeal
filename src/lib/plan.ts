@@ -1,34 +1,4 @@
-import type { Diet, Goal, Macros, MealType } from "./types";
-
-interface Meal { name: string; desc: string; tags: Diet[]; share: number }
-const ALL: Diet[] = ["omnivore", "vegetarian", "vegan", "pescatarian"];
-const VEG: Diet[] = ["omnivore", "vegetarian", "pescatarian"];
-
-const MEALS: Record<MealType, Meal[]> = {
-  breakfast: [
-    { name: "Overnight oats", desc: "Oats, chia, almond milk, berries, a spoon of peanut butter", tags: ALL, share: 0.25 },
-    { name: "Veggie omelette", desc: "3 eggs, spinach, peppers, 1 slice wholegrain toast", tags: VEG, share: 0.25 },
-    { name: "Greek yogurt bowl", desc: "Greek yogurt, granola, honey, banana", tags: VEG, share: 0.25 },
-    { name: "Tofu scramble", desc: "Turmeric tofu, tomatoes, onions, wholegrain toast", tags: ALL, share: 0.25 },
-  ],
-  lunch: [
-    { name: "Chicken grain bowl", desc: "Grilled chicken, quinoa, roasted veg, tahini", tags: ["omnivore"], share: 0.32 },
-    { name: "Dal & roti plate", desc: "Yellow dal, 2 roti, cucumber salad", tags: ALL, share: 0.32 },
-    { name: "Tuna salad wrap", desc: "Tuna, greens, avocado in a wholewheat wrap", tags: ["omnivore", "pescatarian"], share: 0.32 },
-    { name: "Chickpea Buddha bowl", desc: "Chickpeas, brown rice, greens, hummus", tags: ALL, share: 0.32 },
-  ],
-  snack: [
-    { name: "Apple + almonds", desc: "1 apple and a handful of almonds", tags: ALL, share: 0.1 },
-    { name: "Protein smoothie", desc: "Protein powder, banana, milk of choice", tags: VEG, share: 0.1 },
-    { name: "Hummus & veg sticks", desc: "Carrot, cucumber, 3 tbsp hummus", tags: ALL, share: 0.1 },
-  ],
-  dinner: [
-    { name: "Salmon & sweet potato", desc: "Baked salmon, sweet potato, steamed broccoli", tags: ["omnivore", "pescatarian"], share: 0.33 },
-    { name: "Paneer tikka & rice", desc: "Grilled paneer, peppers, brown rice, raita", tags: ["omnivore", "vegetarian"], share: 0.33 },
-    { name: "Tofu stir-fry", desc: "Tofu, mixed veg, noodles, sesame-ginger sauce", tags: ALL, share: 0.33 },
-    { name: "Lean beef chili", desc: "Beef, kidney beans, tomatoes, side salad", tags: ["omnivore"], share: 0.33 },
-  ],
-};
+import type { Goal } from "./types";
 
 const WORKOUTS: Record<Goal, { title: string; items: string[] }[]> = {
   lose: [
@@ -48,14 +18,5 @@ const WORKOUTS: Record<Goal, { title: string; items: string[] }[]> = {
   ],
 };
 
-/** Deterministic per-day plan so it doesn't reshuffle on every render. */
-export function dailyPlan(diet: Diet, goal: Goal, t: Macros, date = new Date()) {
-  const seed = Math.floor(date.getTime() / 86400000);
-  const meals = (Object.keys(MEALS) as MealType[]).map((type) => {
-    const opts = MEALS[type].filter((m) => m.tags.includes(diet));
-    const m = opts[seed % opts.length];
-    return { type, ...m, kcal: Math.round((t.kcal * m.share) / 10) * 10, protein: Math.round(t.protein * m.share) };
-  });
-  const w = WORKOUTS[goal];
-  return { meals, workout: w[seed % w.length] };
-}
+export const daySeed = (date: Date) => Math.floor(date.getTime() / 86400000);
+export const dailyWorkout = (goal: Goal, seed: number) => WORKOUTS[goal][seed % WORKOUTS[goal].length];

@@ -8,6 +8,11 @@ const PATHS = {
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
   meal: <path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5.500S15.500 3 17 3Z" />,
   workout: <path d="M8 12h8M6 7v10M18 7v10M3 10v4M21 10v4" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  sunrise: <path d="M3 19h18M7 15a5 5 0 0 1 10 0M12 3v4M9.500 5.500 12 3l2.500 2.500M4 11l1.500 1M20 11l-1.500 1" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400" /></>,
+  sunset: <path d="M3 19h18M7 15a5 5 0 0 1 10 0M12 3v4M9.500 4.500 12 7l2.500-2.500M4 11l1.500 1M20 11l-1.500 1" />,
+  moon: <path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500Z" />,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></>,
 };
 export type IconName = keyof typeof PATHS;

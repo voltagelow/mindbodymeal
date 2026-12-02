@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
+import { allergyWarnings } from "@/lib/allergyCheck";
+import { stepItem, stepOf } from "@/lib/portions";
 import { mealForTime } from "@/lib/nutrition";
 import { planEntryId, planItemOf } from "@/lib/dayPlan";
 import { DayPicker, dayFromUrl } from "@/components/DayPicker";
@@ -17,6 +19,9 @@ const EXAMPLES = ["Two eggs, toast with butter and a coffee", "150g chicken with
 
 type Tab = "food" | "activity" | "body";
 const TITLES: Record<Tab, string> = { food: "Add a meal", activity: "Add activity", body: "Body and mind" };
+const now = () => Date.now();
+const newId = () => crypto.randomUUID();
+
 export default function LogPage() {
   return <Suspense><LogForUrl /></Suspense>;
 }
@@ -31,7 +36,7 @@ function Log({ query }: { query: string }) {
   const params = new URLSearchParams(query);
   const param = (name: string) => params.get(name);
   const router = useRouter();
-  const { logs } = useStore();
+  const { logs, profile } = useStore();
   const [day, setDay] = useState(() => dayFromUrl(params));
   const tab: Tab = (["activity", "body"] as const).find((t) => t === param("tab")) ?? "food";
   const [editing] = useState(() => (logs[dayFromUrl(params)] ?? []).find((e) => e.id === param("edit")) ?? null);
@@ -45,17 +50,20 @@ function Log({ query }: { query: string }) {
   });
   const [items, setItems] = useState<FoodItem[] | null>(editing?.items ?? null);
   const [source, setSource] = useState("");
+  const [notes, setNotes] = useState<string[]>([]);
+  const [open, setOpen] = useState<number | null>(null);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   async function analyze(input = text) {
     if (!input.trim()) return;
-    setBusy(true); setErr(""); setItems(null);
+    setBusy(true); setErr(""); setItems(null); setNotes([]); setOpen(null);
     try {
       const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: input }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setItems(data.items); setSource(data.source);
+      setItems(data.items); setSource(data.source); setNotes(data.notes ?? []);
       if (!data.items.length) setErr("Couldn't recognise any foods. Try naming them more simply, e.g. “2 eggs and toast”.");
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");
@@ -65,21 +73,28 @@ function Log({ query }: { query: string }) {
   const speech = useSpeech((t) => { setText(t); analyze(t); });
   const total = items?.reduce((a, i) => a + i.kcal, 0) ?? 0;
   const change = (idx: number, patch: Partial<FoodItem>) => setItems((xs) => xs && xs.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
-  const portion = (idx: number, r: number) => setItems((xs) => xs && xs.map((x, i) => (i === idx
-    ? { ...x, qty: `${x.qty} ×${r}`.slice(0, 200), kcal: Math.round(x.kcal * r), protein: +(x.protein * r).toFixed(1), carbs: +(x.carbs * r).toFixed(1), fat: +(x.fat * r).toFixed(1) } : x)));
-  const addRow = () => { setErr(""); setItems((xs) => [...(xs ?? []), { name: "", qty: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0 }]); };
+  const addRow = () => { setErr(""); setOpen(items?.length ?? 0); setItems((xs) => [...(xs ?? []), { name: "", qty: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0 }]); };
 
-  function save() {
+  const others = (logs[day] ?? []).filter((e) => e.meal === meal && e.id !== editing?.id && !(planItem && e.id === planEntryId(day, planItem)));
+  const warnings = items && profile?.food ? allergyWarnings(items, profile.food.allergies) : [];
+
+  function save(choice?: "add" | "replace") {
     if (!items?.length) return;
     if (items.some((i) => !i.name.trim())) return setErr("Give each food a name, or remove it.");
-    const id = editing?.id ?? (planItem ? planEntryId(day, planItem) : crypto.randomUUID());
+    if (!editing && others.length && !choice) return setAsking(true);
+    const id = editing?.id ?? (planItem ? planEntryId(day, planItem) : newId());
     const source = planItem ?? planItemOf(id, day);
     const names = items.map((i) => i.name.trim()).join(", ");
     try {
-      actions.addEntry({ id, time: editing?.time ?? Date.now(), meal, text: text.slice(0, 500), items }, day);
+      actions.addEntry({ id, time: editing?.time ?? now(), meal, text: text.slice(0, 500), items }, day);
       // Saving an edit without changing the food keeps its current mark.
       const changed = !editing || JSON.stringify(editing.items) !== JSON.stringify(items);
-      if (source && changed) actions.patchDay({ checks: { [source]: { status: "changed", title: names.slice(0, 120), at: Date.now() } } }, day);
+      if (choice === "replace") for (const o of others) {
+        actions.removeEntry(o.id, day);
+        const item = planItemOf(o.id, day);
+        if (item && item !== source) actions.patchDay({ checks: { [item]: { status: "changed", title: names.slice(0, 120), at: now() } } }, day);
+      }
+      if (source && changed) actions.patchDay({ checks: { [source]: { status: "changed", title: names.slice(0, 120), at: now() } } }, day);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not save this meal.");
       return;
@@ -102,7 +117,7 @@ function Log({ query }: { query: string }) {
 
       <div className="flex flex-wrap gap-2">
         {MEALS.map((m) => (
-          <button key={m} disabled={!!planItem} onClick={() => setMeal(m)}
+          <button key={m} disabled={!!planItem} onClick={() => { setMeal(m); setAsking(false); }}
             className={`rounded-full px-4 py-1.5 text-sm capitalize ${meal === m ? "bg-brand-600 text-white" : "bg-card ring-1 ring-line"}`}>{m}</button>
         ))}
       </div>
@@ -146,39 +161,76 @@ function Log({ query }: { query: string }) {
       {items && items.length > 0 && (
         <Card>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">{source ? "Check and save" : "Your food"}</h2>
-            <span className="text-xs text-muted">{source === "ai" ? "AI estimate" : source ? "Offline estimate" : ""}</span>
+            <h2 className="font-semibold">{source ? "Check your meal" : "Your food"}</h2>
+            <span className="text-xs text-muted">{source === "ai" ? "AI estimate" : source ? "Estimate" : ""}</span>
           </div>
+          {notes.length > 0 && <ul role="status" className="mb-2 space-y-1 rounded-xl bg-bg p-3 text-sm">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           <ul className="divide-y divide-line">
-            {items.map((i, idx) => (
-              <li key={idx} className="py-3">
-                <div className="flex items-center gap-2">
-                  <input aria-label="Food name" maxLength={200} placeholder="Food name" value={i.name} onChange={(e) => change(idx, { name: e.target.value })} className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 py-1.5 font-medium" />
-                  <input aria-label="Amount" maxLength={200} value={i.qty} onChange={(e) => change(idx, { qty: e.target.value })} className="w-28 rounded-lg border border-line bg-bg px-2 py-1.5 text-sm" />
-                  <button aria-label={`Remove ${i.name || "food"}`} onClick={() => setItems(items.filter((_, j) => j !== idx))} className="text-muted hover:text-protein">✕</button>
-                </div>
-                <div className="mt-2 grid grid-cols-4 gap-2">
-                  {([["kcal", "Calories"], ["protein", "Protein g"], ["carbs", "Carbs g"], ["fat", "Fat g"]] as const).map(([k, label]) => (
-                    <label key={k} className="text-xs text-muted">{label}
-                      <input type="number" min="0" step="any" value={i[k] || ""} placeholder="0" onChange={(e) => change(idx, { [k]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-bg px-2 py-1 text-fg tabular-nums" />
-                    </label>
-                  ))}
-                </div>
-                <div className="mt-2 flex gap-3 text-xs text-brand-600">
-                  <button type="button" onClick={() => portion(idx, 0.5)}>Half portion</button>
-                  <button type="button" onClick={() => portion(idx, 2)}>Double portion</button>
-                </div>
-              </li>
-            ))}
+            {items.map((i, idx) => {
+              const step = stepOf(i.qty);
+              const showAll = open === idx || !i.name.trim();
+              return (
+                <li key={idx} className="py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{i.name || "New food"}</p>
+                      <p className="text-sm text-muted">{i.kcal} kcal · {i.protein} g protein</p>
+                    </div>
+                    {step ? (
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button type="button" aria-label={`Less ${i.name}`} disabled={step.n <= step.step} onClick={() => setItems(items.map((x, k) => (k === idx ? stepItem(x, -1) : x)))} className="h-9 w-9 rounded-full border border-line text-lg disabled:opacity-30">−</button>
+                        <span className="min-w-20 text-center text-sm">{i.qty}</span>
+                        <button type="button" aria-label={`More ${i.name}`} onClick={() => setItems(items.map((x, k) => (k === idx ? stepItem(x, 1) : x)))} className="h-9 w-9 rounded-full border border-line text-lg">+</button>
+                      </div>
+                    ) : <span className="shrink-0 text-sm">{i.qty}</span>}
+                  </div>
+                  <div className="mt-2 flex gap-4 text-sm">
+                    <button type="button" aria-label={`Edit ${i.name}`} aria-expanded={showAll} onClick={() => setOpen(open === idx ? null : idx)} className="text-brand-600">{showAll ? "Hide details" : "Edit"}</button>
+                    <button type="button" aria-label={`Remove ${i.name || "food"}`} onClick={() => { setItems(items.filter((_, k) => k !== idx)); setOpen(null); }} className="text-muted hover:text-protein">Remove</button>
+                  </div>
+                  {showAll && (
+                    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-bg p-3">
+                      {([["name", "Food name"], ["qty", "Amount"]] as const).map(([k, label]) => (
+                        <label key={k} className="text-xs text-muted">{label}
+                          <input aria-label={label} maxLength={200} value={i[k]} onFocus={() => setOpen(idx)} onChange={(e) => change(idx, { [k]: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg" />
+                        </label>
+                      ))}
+                      {([["kcal", "Calories"], ["protein", "Protein (g)"], ["carbs", "Carbs (g)"], ["fat", "Fat (g)"]] as const).map(([k, label]) => (
+                        <label key={k} className="text-xs text-muted">{label}
+                          <input type="number" min="0" step="any" value={i[k] || ""} placeholder="0" onChange={(e) => change(idx, { [k]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg tabular-nums" />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <button type="button" onClick={addRow} className="text-sm font-medium text-brand-600">+ Add another food</button>
-          <div className="mt-4 flex items-center justify-between">
-            <span className="font-semibold tabular-nums">{total} kcal</span>
-            <div className="flex gap-2">
-              <GhostBtn onClick={() => { if (locked) router.push(`/app?day=${day}`); else { setItems(null); setText(""); } }}>Discard</GhostBtn>
-              <Btn onClick={save}>{editing ? "Save changes" : `Add to ${meal}`}</Btn>
+          {warnings.length > 0 && (
+            <div role="alert" className="mt-4 rounded-xl border border-protein p-3 text-sm">
+              <p className="font-medium">Allergy warning</p>
+              {warnings.map((w) => <p key={w}>{w}</p>)}
+              <p className="mt-1 text-xs text-muted">We can&apos;t catch everything. Always check the label.</p>
             </div>
-          </div>
+          )}
+          {asking && (
+            <div role="alert" className="mt-4 rounded-xl bg-bg p-3 text-sm">
+              <p>You already have {others.map((o) => o.items.map((i) => i.name).join(", ")).join("; ")} for {meal}. Add to it or replace it?</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Btn type="button" onClick={() => save("add")}>Add to it</Btn>
+                <GhostBtn type="button" onClick={() => save("replace")}>Replace it</GhostBtn>
+                <GhostBtn type="button" onClick={() => setAsking(false)}>Cancel</GhostBtn>
+              </div>
+            </div>
+          )}
+          {!asking && <div className="mt-4 flex items-center justify-between">
+            <span className="text-lg font-semibold tabular-nums">Total {total} kcal</span>
+            <div className="flex gap-2">
+              <GhostBtn onClick={() => { if (locked) router.push(`/app?day=${day}`); else { setItems(null); setText(""); setNotes([]); setOpen(null); } }}>Discard</GhostBtn>
+              <Btn onClick={() => save()}>{editing ? "Save changes" : `Add to ${meal}`}</Btn>
+            </div>
+          </div>}
         </Card>
       )}
       </>}

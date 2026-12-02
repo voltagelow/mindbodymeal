@@ -11,7 +11,7 @@ export function planTotals(profile: Profile, records: Record<string, DayRecord>,
     const checks = records[day]?.checks ?? {};
     const out: DayTotals = { day, done: 0, changed: 0, skipped: 0, unmarked: 0 };
     for (const [id, c] of Object.entries(checks)) if (!isOwnItem(id)) out[c.status]++;
-    out.unmarked = suggestedPlan(profile, day).items.filter((i) => !checks[i.id]).length;
+    out.unmarked = suggestedPlan(profile, day, records[day]).items.filter((i) => !checks[i.id]).length;
     return out;
   });
 }

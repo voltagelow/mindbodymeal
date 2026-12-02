@@ -4,11 +4,13 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
+import { burned } from "@/lib/activity";
 import { EMPTY_DAY, MOODS } from "@/lib/dayData";
 import { planItemOf, todayItems } from "@/lib/dayPlan";
 import { Icon } from "@/components/Icon";
 import { Card, MacroBar, Ring } from "@/components/ui";
 import { DayPicker, dayFromUrl, dayLabel } from "@/components/DayPicker";
+import { FoodPrompt } from "@/components/FoodPrompt";
 import { PlanChecklist } from "@/components/PlanChecklist";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
@@ -31,6 +33,7 @@ function Today({ initialDay }: { initialDay: string }) {
   const entries = logs[day] ?? [];
   const record = days[day] ?? EMPTY_DAY;
   const eaten = sum(entries);
+  const burn = burned(record);
   const left = t.kcal - eaten.kcal;
   const glasses = water[day] ?? 0;
   const s = streak(logs);
@@ -55,12 +58,14 @@ function Today({ initialDay }: { initialDay: string }) {
         <DayPicker day={day} onChange={setDay} />
       </header>
 
-      <Card className="flex flex-col items-center gap-6 sm:flex-row">
-        <Ring value={eaten.kcal} max={t.kcal} label={Math.abs(left).toLocaleString()} sub={left >= 0 ? "kcal left" : "kcal over"} />
-        <div className="w-full flex-1 space-y-3">
-          <MacroBar label="Protein" value={eaten.protein} max={t.protein} color="var(--color-protein)" />
-          <MacroBar label="Carbs" value={eaten.carbs} max={t.carbs} color="var(--color-carbs)" />
-          <MacroBar label="Fat" value={eaten.fat} max={t.fat} color="var(--color-fat)" />
+      <Card className="space-y-4">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
+          <Ring value={eaten.kcal} max={t.kcal} label={Math.abs(left).toLocaleString()} sub={left >= 0 ? "kcal left" : "kcal over"} />
+          <div className="w-full flex-1 space-y-3">
+            <MacroBar label="Protein" value={eaten.protein} max={t.protein} color="var(--color-protein)" />
+            <MacroBar label="Carbs" value={eaten.carbs} max={t.carbs} color="var(--color-carbs)" />
+            <MacroBar label="Fat" value={eaten.fat} max={t.fat} color="var(--color-fat)" />
+          </div>
         </div>
       </Card>
 
@@ -69,38 +74,24 @@ function Today({ initialDay }: { initialDay: string }) {
         <Link href={`/app/log?day=${day}&tab=activity`} className="rounded-full border border-line bg-card px-4 py-2.5 text-center font-medium hover:border-brand-400">Add activity</Link>
       </div>
 
-      <PlanChecklist key={day} day={day} items={todayItems(profile, day)} record={record} />
+      {!profile.food && <FoodPrompt />}
 
-      <section className="space-y-3">
+      <PlanChecklist key={day} day={day} items={todayItems(profile, day, record)} record={record} entries={entries} onRemove={removeEntry} />
+
+      <Card className="!p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">What I logged</h2>
+          <div><h2 className="font-semibold">Activity</h2>{burn > 0 && <p className="text-sm text-muted">{burn.toLocaleString()} kcal burned (estimate)</p>}</div>
+          <Link href={`/app/log?day=${day}&tab=activity`} className="text-sm font-medium text-brand-600">Add</Link>
         </div>
-        <Card className="!p-4">
-          {entries.length === 0 && Object.keys(record.activities).length === 0 && <p className="text-sm text-muted">Nothing yet. Mark a plan item, or add a meal or activity.</p>}
-          <ul className="divide-y divide-line">
-            {entries.map((e) => (
-              <li key={e.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
-                <div className="min-w-0">
-                  <p className="text-xs capitalize text-muted">{e.meal}{planItemOf(e.id, day) ? " · from my plan" : " · added by you"}</p>
-                  <p>{e.items.map((i) => i.name).join(", ") || e.text}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="tabular-nums text-muted">{sum([e]).kcal} kcal</span>
-                  <Link href={`/app/log?day=${day}&edit=${e.id}`} className="text-brand-600">Edit</Link>
-                  <button onClick={() => removeEntry(e.id)} aria-label="Delete entry" className="text-muted hover:text-protein">✕</button>
-                </div>
-              </li>
-            ))}
-            {Object.entries(record.activities).map(([id, a]) => (
-              <li key={id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <div><p className="text-xs text-muted">Activity · added by you</p><p>{a.name}</p></div>
-                <div className="flex items-center gap-3"><span className="text-muted">{a.minutes} min</span>
-                  <button onClick={() => actions.patchDay({ activities: { [id]: null } }, day)} aria-label={`Delete ${a.name}`} className="text-muted hover:text-protein">✕</button></div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
+        <ul className="divide-y divide-line">
+          {Object.entries(record.activities).map(([id, a]) => (
+            <li key={id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <div><p>{a.name}</p><p className="text-xs text-muted">{a.minutes} min{a.kcal ? ` · ${a.kcal} kcal` : ""}</p></div>
+              <button onClick={() => actions.patchDay({ activities: { [id]: null } }, day)} aria-label={`Delete ${a.name}`} className="text-xs text-muted hover:text-protein">Delete</button>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <Card className="!p-4">
         <div className="flex items-center justify-between">

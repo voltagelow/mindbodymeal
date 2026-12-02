@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { actions, useStore } from "@/lib/store";
+import { estimateBurn } from "@/lib/activity";
 import { EMPTY_DAY, MOODS } from "@/lib/dayData";
 import { Btn, Card } from "@/components/ui";
 
@@ -11,14 +12,19 @@ const ACTIVITIES = ["Walk", "Run", "Cycling", "Strength", "Yoga", "Sport"];
 export function ActivityForm({ day }: { day: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
+  const { profile, days } = useStore();
   const [minutes, setMinutes] = useState("");
+  const [typed, setTyped] = useState<string | null>(null);
+  const weight = days[day]?.weightKg ?? profile?.weightKg;
+  const estimate = weight ? estimateBurn(name, Number(minutes), weight) : null;
+  const kcal = typed ?? (estimate === null ? "" : String(estimate));
   const [error, setError] = useState("");
   function save(e: React.FormEvent) {
     e.preventDefault();
     try {
-      actions.patchDay({ activities: { [crypto.randomUUID()]: { name: name.trim(), minutes: Number(minutes), at: Date.now() } } }, day);
+      actions.patchDay({ activities: { [crypto.randomUUID()]: { name: name.trim(), minutes: Number(minutes), at: Date.now(), ...(kcal !== "" ? { kcal: Number(kcal) } : {}) } } }, day);
       router.push(`/app?day=${day}`);
-    } catch { setError("Enter an activity and 1 to 1,440 minutes."); }
+    } catch { setError("Enter an activity, 1 to 1,440 minutes, and 0 to 5,000 calories."); }
   }
   return (
     <Card>
@@ -28,6 +34,8 @@ export function ActivityForm({ day }: { day: string }) {
         </div>
         <label className="block text-sm">What did you do?<input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
         <label className="block text-sm">How many minutes?<input required type="number" min="1" max="1440" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field} /></label>
+        <label className="block text-sm">Calories burned (estimate)<input type="number" min="0" max="5000" value={kcal} onChange={(e) => setTyped(e.target.value)} className={field} /></label>
+        <p className="text-xs text-muted">{name && minutes && estimate === null && typed === null ? "We can’t estimate this activity. Enter the calories, or leave it blank." : "You can change this, for example to match your watch."} This is only shown. It doesn’t change your food calories.</p>
         {error && <p role="alert" className="text-sm text-protein">{error}</p>}
         <Btn>Save activity</Btn>
       </form>

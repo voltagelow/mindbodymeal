@@ -1,9 +1,9 @@
 export type Goal = "lose" | "maintain" | "gain";
-export type Diet = "omnivore" | "vegetarian" | "vegan" | "pescatarian";
+export type Diet = "omnivore" | "vegetarian" | "eggetarian" | "vegan" | "pescatarian" | "jain";
 export type Activity = "sedentary" | "light" | "moderate" | "active";
 export type AvatarId = "woman" | "man" | "person" | "fox" | "cat" | "panda" | "sun" | "leaf" | "moon" | "mountain" | "wave";
 export type Gender = "woman" | "man" | "nonbinary" | "prefer-not-to-say";
-export type SupplementTiming = "morning" | "empty-stomach" | "with-meal" | "before-workout" | "evening" | "bedtime" | "unsure";
+export type SupplementTiming = "morning" | "empty-stomach" | "with-meal" | "afternoon" | "before-workout" | "evening" | "bedtime" | "unsure";
 
 export interface Supplement {
   name: string;
@@ -17,6 +17,10 @@ export interface Supplement {
   directions?: string;
   paused?: boolean;
 }
+
+export interface FoodPrefs { allergies: string[]; avoid: string[]; regions: string[]; unavailable: string[] }
+/** A chosen meal, with any dishes replaced by position. */
+export interface MealSwap { meal: string; parts?: Record<string, string> }
 
 export interface Profile {
   name: string;
@@ -32,6 +36,8 @@ export interface Profile {
   targetOverrides?: Partial<Macros>;
   workHours?: { start: string; end: string };
   supplements?: Supplement[];
+  /** Missing until the food questions are answered; no meals are suggested before that. */
+  food?: FoodPrefs;
 }
 
 export interface Macros {
@@ -64,11 +70,13 @@ export interface Check {
   note?: string;
 }
 
-export interface LoggedActivity { name: string; minutes: number; at: number }
+/** kcal is the estimated energy burned, which the client can correct. */
+export interface LoggedActivity { name: string; minutes: number; at: number; kcal?: number }
 
 export interface DayRecord {
   checks: Record<string, Check>;
   activities: Record<string, LoggedActivity>;
+  swaps?: Partial<Record<MealType, MealSwap>>;
   weightKg?: number;
   mood?: number;
   sleepHours?: number;

@@ -1,34 +1,52 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { actions, useStore } from "@/lib/store";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { saveAccountProfile } from "@/lib/profileCloud";
-import { dailyTotal, DOSE_UNITS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo } from "@/lib/supplements";
+import { dailyTotal, doseText, DOSE_UNITS, groupsOf, STACK_GROUPS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo, type StackGroup } from "@/lib/supplements";
 import type { Profile, Supplement, SupplementTiming } from "@/lib/types";
+import { Icon } from "@/components/Icon";
 import { Btn, Card, GhostBtn } from "@/components/ui";
 
 const field = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg";
-interface Found { title: string; url: string }
+interface Found { title: string; url: string; brand: string }
 
 async function lookup(body: { name: string } | { url: string }) {
   const res = await fetch("/api/supplement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
-  return data as { products?: Found[]; name?: string; url?: string; label?: LabelInfo | null };
+  return data as { products?: Found[]; product?: string; unknownBrand?: string; name?: string; url?: string; label?: LabelInfo | null };
 }
+
+interface Open { index: number; group: StackGroup }
 
 export function SupplementSetup() {
   const { profile } = useStore();
   const router = useRouter();
   const [list, setList] = useState<Supplement[]>(() => profile?.supplements ?? []);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [profileAtStart] = useState(() => profile?.supplements);
   const [find, setFind] = useState("");
   const [found, setFound] = useState<Found[]>([]);
+  const [notFound, setNotFound] = useState<{ name: string; product: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  // A link from Today opens that supplement.
+  useEffect(() => {
+    const m = window.location.hash.match(/^#supplement-(\d+)$/);
+    if (!m) return;
+    const t = setTimeout(() => {
+      const saved = profileAtStart?.[Number(m[1])];
+      if (saved) setOpen({ index: Number(m[1]), group: groupsOf(saved)[0] });
+      document.getElementById(m[0].slice(1))?.scrollIntoView();
+    });
+    return () => clearTimeout(t);
+  }, [profileAtStart]);
 
   if (!profile) return null;
   const currentProfile = profile;
@@ -40,10 +58,11 @@ export function SupplementSetup() {
 
   async function search(text: string) {
     if (!text.trim() || busy) return;
-    setBusy(true); setNote(""); setFound([]);
+    setBusy(true); setNote(""); setFound([]); setNotFound(null);
     try {
       if (/^https?:\/\//i.test(text.trim())) {
         const r = await lookup({ url: text.trim() });
+        setOpen(null);
         setList((xs) => [...xs, {
           name: r.name || "Supplement", url: r.url, timing: r.label?.timings?.[0] ?? "unsure",
           ...(r.label?.timings ? { timings: r.label.timings } : {}),
@@ -51,11 +70,13 @@ export function SupplementSetup() {
           ...(r.label ? { directions: r.label.directions } : {}),
         }]);
         setFind("");
-        setNote(r.label ? "Added below. Check it against your bottle, then save." : "Added below, but we found no directions on that page. Fill them in from your bottle.");
+        setNote(r.label ? "Added below. Tap it to check it against your bottle, then save." : "Added below, but we found no directions on that page. Tap it to fill them in from your bottle.");
       } else {
-        const { products = [] } = await lookup({ name: text.trim().slice(0, 60) });
+        const { products = [], product = text.trim(), unknownBrand } = await lookup({ name: text.trim().slice(0, 60) });
         setFound(products);
-        if (!products.length) setNote("No match. Paste the product link, or add it by hand.");
+        if (unknownBrand) setNotFound({ name: `${unknownBrand} ${product}`.slice(0, 60), product });
+        if (unknownBrand) setNote(`We can't search ${unknownBrand}. Paste its product link, or choose below.`);
+        else if (!products.length) setNote("No match. Paste the product link, or add it by hand.");
       }
     } catch (e) {
       setNote(e instanceof Error && e.message ? e.message : "The lookup didn't work. You can add it by hand.");
@@ -66,6 +87,7 @@ export function SupplementSetup() {
     if (saving) return;
     const parsed = list.map(parseSupplement);
     if (parsed.some((p) => p === null)) {
+      { const bad = parsed.indexOf(null); setOpen({ index: bad, group: groupsOf(list[bad])[0] }); }
       setError("Check each supplement: it needs a name (up to 60 characters), and amounts must be above 0.");
       return;
     }
@@ -91,32 +113,59 @@ export function SupplementSetup() {
       <Card className="mt-5">
         <form onSubmit={(e) => { e.preventDefault(); void search(find); }}>
           <label className="text-sm font-medium">Find a supplement
-            <input value={find} maxLength={500} onChange={(e) => setFind(e.target.value)} className={field} placeholder="Zinc, or paste a product link" />
+            <input value={find} maxLength={4000} onChange={(e) => setFind(e.target.value)} className={field} placeholder="Zinc, or paste a product link" />
           </label>
-          <p className="mt-2 text-xs text-muted">Names search Wellbeing Nutrition. Links can be from any brand. Only the name or link you enter is sent.</p>
+          <p className="mt-2 text-xs text-muted">Names search six brands: Wellbeing Nutrition, Carbamide Forte, Neuherbs, Miduty, Setu and Fast&amp;Up. Links can be from any brand. Only the name or link you enter is sent to them.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Btn disabled={busy || full || !find.trim()}>{busy ? "Looking…" : "Find"}</Btn>
-            <GhostBtn type="button" disabled={full} onClick={() => { setNote(""); setList((xs) => [...xs, { name: "", timing: "unsure" }]); }}>Add by hand</GhostBtn>
+            <GhostBtn type="button" disabled={full} onClick={() => { setNote(""); setList((xs) => [...xs, { name: "", timing: "unsure" }]); setOpen({ index: list.length, group: "unsure" }); }}>Add by hand</GhostBtn>
           </div>
         </form>
         {found.length > 0 && (
           <ul className="mt-4 space-y-2">
             {found.map((p) => (
               <li key={p.url}><button type="button" disabled={busy || full} onClick={() => void search(p.url)}
-                className="w-full rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-brand-400">{p.title}</button></li>
+                className="w-full rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-brand-400">{p.title}<span className="block text-xs text-muted">{p.brand}</span></button></li>
             ))}
           </ul>
         )}
         {note && <p role="status" className="mt-3 text-sm">{note}</p>}
+        {notFound && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <GhostBtn type="button" disabled={full} onClick={() => { setList((xs) => [...xs, { name: notFound.name, timing: "unsure" }]); setOpen({ index: list.length, group: "unsure" }); setNotFound(null); setFind(""); setNote("Added below. Fill it in from your bottle, then save."); }}>Add “{notFound.name}” by hand</GhostBtn>
+            <GhostBtn type="button" disabled={busy} onClick={() => { setFind(notFound.product); void search(notFound.product); }}>See {notFound.product} from other brands</GhostBtn>
+          </div>
+        )}
         {full && <p className="mt-3 text-sm text-muted">You can save up to {MAX_SUPPLEMENTS}.</p>}
       </Card>
 
-      {list.map((s, i) => {
+      {STACK_GROUPS.map((g) => {
+        // An open card stays in its section while its time is being edited.
+        const members = list.flatMap((s, i) => ((open?.index === i ? open.group === g.id : groupsOf(s).includes(g.id)) ? [i] : []));
+        if (!members.length) return null;
+        return (
+      <section key={g.id} aria-label={g.label} className="mt-6">
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="text-brand-600 dark:text-brand-400"><Icon name={g.icon} /></span>{g.label}<span className="font-normal text-muted">{members.length}</span></h2>
+      {members.map((i) => {
+        const s = list[i];
+        const isOpen = open?.index === i;
+        const home = isOpen || groupsOf(s)[0] === g.id;
         const times = timesOf(s);
         const total = dailyTotal(s);
         return (
-          <div key={i} id={`supplement-${i}`} className="scroll-mt-4">
-          <Card className={`mt-4 ${s.paused ? "opacity-60" : ""}`}>
+          <div key={i} id={home ? `supplement-${i}` : undefined} className="scroll-mt-4">
+          <Card className={`mt-3 !p-0 ${s.paused ? "opacity-60" : ""}`}>
+            <button type="button" aria-expanded={isOpen} aria-controls={`supplement-${i}-details`} aria-label={`${isOpen ? "Close" : "Open"} ${s.name || "new supplement"}`} onClick={() => setOpen(isOpen ? null : { index: i, group: g.id })}
+              className="flex w-full items-center gap-3 p-4 text-left">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-400"><Icon name="supplement" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{s.name || "New supplement"}</span>
+                <span className="block text-xs text-muted">{[s.paused && "Paused", times.map((t) => SUPPLEMENT_TIMING_LABELS[t]).join(", "), doseText(s)].filter(Boolean).join(" · ")}</span>
+                {!isOpen && (!s.dose || times.includes("unsure")) && <span className="block text-xs text-brand-600">{!s.dose && times.includes("unsure") ? "Add the amount and time" : !s.dose ? "Add the amount" : "Choose a time"}</span>}
+              </span>
+              <Icon name="chevron" className={`h-5 w-5 text-muted ${isOpen ? "rotate-180" : ""}`} />
+            </button>
+            {isOpen && <div id={`supplement-${i}-details`} className="border-t border-line p-4">
             <label className="text-xs text-muted">Name
               <input maxLength={60} value={s.name} onChange={(e) => update(i, { name: e.target.value })} className={field} />
             </label>
@@ -155,11 +204,15 @@ export function SupplementSetup() {
             <p className="mt-3 text-sm">{total ? <>Daily total: <strong>{total}</strong></> : <span className="text-muted">Fill in how many and the amount to see your daily total.</span>}</p>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               <button type="button" onClick={() => update(i, { paused: !s.paused })} className="text-brand-600">{s.paused ? "Resume" : "Pause"}</button>
-              <button type="button" onClick={() => setList((xs) => xs.filter((_, j) => j !== i))} className="text-muted hover:text-fg">Remove</button>
+              <button type="button" onClick={() => { setList((xs) => xs.filter((_, j) => j !== i)); setOpen(null); }} className="text-muted hover:text-fg">Remove</button>
               {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">View product</a>}
             </div>
+            </div>}
           </Card>
           </div>
+        );
+      })}
+      </section>
         );
       })}
 

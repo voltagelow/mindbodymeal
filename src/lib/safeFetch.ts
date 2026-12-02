@@ -2,6 +2,8 @@
 import { lookup as dnsLookup } from "node:dns";
 import https from "node:https";
 import { BlockList, isIP } from "node:net";
+import { promisify } from "node:util";
+import { brotliDecompress, gunzip, inflate } from "node:zlib";
 import { parseProductUrl } from "./supplements.ts";
 
 const blocked = new BlockList();
@@ -11,6 +13,15 @@ for (const [net, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], 
 
 export const isPublicIPv4 = (ip: string) => isIP(ip) === 4 && !blocked.check(ip, "ipv4");
 const MAX_BYTES = 3_000_000;
+
+/** Some stores compress pages even when not asked to. The size limit also applies after unpacking. */
+export async function decodeBody(data: Buffer, encoding = ""): Promise<string> {
+  const limit = { maxOutputLength: MAX_BYTES };
+  if (/gzip/.test(encoding)) return (await promisify<Buffer, object, Buffer>(gunzip)(data, limit)).toString("utf8");
+  if (/br/.test(encoding)) return (await promisify<Buffer, object, Buffer>(brotliDecompress)(data, limit)).toString("utf8");
+  if (/deflate/.test(encoding)) return (await promisify<Buffer, object, Buffer>(inflate)(data, limit)).toString("utf8");
+  return data.toString("utf8");
+}
 
 function get(url: URL): Promise<{ status: number; location?: string; body: string }> {
   return new Promise((resolve, reject) => {
@@ -35,7 +46,7 @@ function get(url: URL): Promise<{ status: number; location?: string; body: strin
         if (size > MAX_BYTES) { req.destroy(new Error("Page too large")); return; }
         chunks.push(c);
       });
-      res.on("end", () => resolve({ status, body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("end", () => decodeBody(Buffer.concat(chunks), res.headers["content-encoding"]).then((body) => resolve({ status, body }), reject));
       res.on("error", reject);
     });
     req.on("error", reject);

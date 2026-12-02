@@ -4,9 +4,10 @@ export const SUPPLEMENT_TIMING_LABELS: Record<SupplementTiming, string> = {
   morning: "Morning",
   "empty-stomach": "Empty stomach",
   "with-meal": "With a meal",
+  afternoon: "Afternoon",
   "before-workout": "Before workout",
   evening: "Evening",
-  bedtime: "Bedtime",
+  bedtime: "Night / bedtime",
   unsure: "Not sure",
 };
 export const SUPPLEMENT_TIMINGS = Object.keys(SUPPLEMENT_TIMING_LABELS) as SupplementTiming[];
@@ -28,6 +29,19 @@ export function parseProductUrl(value: unknown): URL | null {
   try {
     const url = new URL(value.trim());
     return url.protocol === "https:" && !url.port && !url.username && !url.password ? url : null;
+  } catch { return null; }
+}
+
+/** Removes ad tracking from a pasted link, so it is short enough to save. */
+export function cleanProductUrl(value: unknown): URL | null {
+  if (typeof value !== "string" || value.length > 4000) return null;
+  try {
+    const url = new URL(value.trim());
+    const amazon = /(^|\.)amazon\.[a-z.]{2,6}$/.test(url.hostname) && url.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:\/|$)/i);
+    if (amazon) return parseProductUrl(`https://${url.hostname}/dp/${amazon[1]}`);
+    for (const key of [...url.searchParams.keys()]) if (/^(?:utm_|gad_|gclid|gbraid|wbraid|fbclid|mcid|srsltid|_pos|_sid|_ss)/i.test(key)) url.searchParams.delete(key);
+    url.hash = "";
+    return parseProductUrl(url.href);
   } catch { return null; }
 }
 
@@ -82,6 +96,18 @@ export function supplementSchedule(list: Supplement[]): { timing: SupplementTimi
     .map((timing) => ({ timing, items: list.filter((s) => !s.paused && timesOf(s).includes(timing)) }))
     .filter((g) => g.items.length > 0);
 }
+
+/** Sections of the stack. "With a meal" and similar have no fixed time of day, so they get their own. */
+export const STACK_GROUPS = [
+  { id: "morning", label: "Morning", icon: "sunrise", timings: ["morning"] },
+  { id: "afternoon", label: "Afternoon", icon: "sun", timings: ["afternoon"] },
+  { id: "evening", label: "Evening", icon: "sunset", timings: ["evening"] },
+  { id: "night", label: "Night", icon: "moon", timings: ["bedtime"] },
+  { id: "around", label: "Around meals or workouts", icon: "meal", timings: ["empty-stomach", "with-meal", "before-workout"] },
+  { id: "unsure", label: "Choose a time", icon: "supplement", timings: ["unsure"] },
+] as const satisfies { id: string; label: string; icon: string; timings: SupplementTiming[] }[];
+export type StackGroup = (typeof STACK_GROUPS)[number]["id"];
+export const groupsOf = (s: Supplement): StackGroup[] => STACK_GROUPS.filter((g) => timesOf(s).some((t) => (g.timings as readonly SupplementTiming[]).includes(t))).map((g) => g.id);
 
 export interface LabelInfo { directions: string; dose?: Supplement["dose"]; timings?: SupplementTiming[] }
 const WORDS: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4 };

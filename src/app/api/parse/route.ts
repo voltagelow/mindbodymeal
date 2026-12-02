@@ -1,5 +1,5 @@
 import { gemini, rateLimited } from "@/lib/ai";
-import { parseMeal } from "@/lib/parse";
+import { readMeal } from "@/lib/parse";
 import type { FoodItem } from "@/lib/types";
 
 const SYSTEM = `You are a nutrition parser. Convert the user's description of what they ate into JSON:
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (typeof text !== "string" || !text.trim() || text.length > 500)
     return Response.json({ error: "Describe your meal in under 500 characters." }, { status: 400 });
 
-  const local = parseMeal(text);
+  const local = readMeal(text);
   if (!rateLimited(req, 40)) {
     try {
       const out = await gemini(text, { json: true, system: SYSTEM });
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
         return Response.json({ items: items.map(clean), source: "ai" });
     } catch { /* fall through to offline parser */ }
   }
-  return Response.json({ items: local, source: "offline" });
+  return Response.json({ ...local, source: "offline" });
 }
 
 const num = (n: unknown) => (typeof n === "number" && isFinite(n) ? Math.max(0, Math.round(n * 10) / 10) : 0);
