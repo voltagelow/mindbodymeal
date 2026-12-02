@@ -44,6 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />Data is stored on this device.
+          <div className="mt-3"><Link href="/signin" className="hover:text-fg">Account / sign in</Link></div>
           <div className="mt-3 flex gap-3">
             <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
             <a href="https://shubham-joshi.com/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">Developer</a>
