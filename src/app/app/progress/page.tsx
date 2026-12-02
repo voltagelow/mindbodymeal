@@ -1,6 +1,7 @@
 "use client";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
+import { withSupplements } from "@/lib/dayData";
 import { demoState } from "@/lib/demo";
 import { BodyProgress, PlanProgress } from "@/components/PlanProgress";
 import { Card, GhostBtn } from "@/components/ui";
@@ -14,7 +15,7 @@ export default function Progress() {
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (13 - i));
     const k = dayKey(d);
-    return { k, d, ...sum(logs[k] ?? []), water: water[k] ?? 0, logged: !!logs[k]?.length };
+    return { k, d, ...withSupplements(sum(logs[k] ?? []), dayRecords[k]), water: water[k] ?? 0, logged: !!logs[k]?.length };
   });
   const week = days.slice(7).filter((d) => d.logged);
   const avg = (f: (d: (typeof days)[number]) => number) => (week.length ? Math.round(week.reduce((a, d) => a + f(d), 0) / week.length) : 0);

@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
 import { burned } from "@/lib/activity";
-import { EMPTY_DAY, MOODS } from "@/lib/dayData";
+import { EMPTY_DAY, MOODS, withSupplements } from "@/lib/dayData";
 import { planItemOf, todayItems } from "@/lib/dayPlan";
 import { Icon } from "@/components/Icon";
 import { Card, MacroBar, Ring } from "@/components/ui";
@@ -32,7 +32,7 @@ function Today({ initialDay }: { initialDay: string }) {
   const t = targets(profile);
   const entries = logs[day] ?? [];
   const record = days[day] ?? EMPTY_DAY;
-  const eaten = sum(entries);
+  const eaten = withSupplements(sum(entries), record);
   const burn = burned(record);
   const left = t.kcal - eaten.kcal;
   const glasses = water[day] ?? 0;

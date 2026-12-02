@@ -14,7 +14,12 @@ export interface Supplement {
   dose?: { count: number; unit: string };
   /** Amount in one unit, copied from the label. */
   strength?: { amount: number; unit: string };
+  /** Protein and calories in one unit, copied from the label. */
+  proteinG?: number;
+  kcal?: number;
   directions?: string;
+  /** Filled from a product page and not yet checked by the person. */
+  unchecked?: boolean;
   paused?: boolean;
 }
 
@@ -68,6 +73,9 @@ export interface Check {
   title: string;
   at: number;
   note?: string;
+  /** Counted towards the day when a protein supplement is done. */
+  protein?: number;
+  kcal?: number;
 }
 
 /** kcal is the estimated energy burned, which the client can correct. */

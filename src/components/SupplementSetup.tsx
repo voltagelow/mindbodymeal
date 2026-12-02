@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { actions, useStore } from "@/lib/store";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { saveAccountProfile } from "@/lib/profileCloud";
-import { dailyTotal, doseText, DOSE_UNITS, groupsOf, STACK_GROUPS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo, type StackGroup } from "@/lib/supplements";
+import { dailyTotal, doseText, DOSE_UNITS, groupsOf, isProtein, servingNutrition, STACK_GROUPS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo, type StackGroup } from "@/lib/supplements";
+import type { ProteinLabel } from "@/lib/proteinLabel";
+import type { StrengthLabel } from "@/lib/strengthLabel";
 import type { Profile, Supplement, SupplementTiming } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { Btn, Card, GhostBtn } from "@/components/ui";
@@ -17,7 +19,7 @@ async function lookup(body: { name: string } | { url: string }) {
   const res = await fetch("/api/supplement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
-  return data as { products?: Found[]; product?: string; unknownBrand?: string; name?: string; url?: string; label?: LabelInfo | null };
+  return data as { products?: Found[]; product?: string; unknownBrand?: string; name?: string; url?: string; label?: LabelInfo | null; protein?: ProteinLabel | null; strength?: StrengthLabel | null };
 }
 
 interface Open { index: number; group: StackGroup }
@@ -53,7 +55,7 @@ export function SupplementSetup() {
   const changed = JSON.stringify(list) !== JSON.stringify(profile.supplements ?? []);
   const full = list.length >= MAX_SUPPLEMENTS;
 
-  const update = (i: number, patch: Partial<Supplement>) => setList((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const update = (i: number, patch: Partial<Supplement>) => setList((xs) => xs.map((x, j) => (j === i ? { ...x, unchecked: undefined, ...patch } : x)));
   const setTimes = (i: number, times: SupplementTiming[]) => update(i, { timing: times[0], timings: times });
 
   async function search(text: string) {
@@ -63,14 +65,23 @@ export function SupplementSetup() {
       if (/^https?:\/\//i.test(text.trim())) {
         const r = await lookup({ url: text.trim() });
         setOpen(null);
+        // An amount per serving is only used when it matches how the page says to take it.
+        const dose = r.protein?.unit === "serving" ? { count: 1, unit: "serving" } : r.label?.dose ?? (r.protein ? { count: 1, unit: "scoop" } : r.strength ? { count: 1, unit: r.strength.unit } : undefined);
+        const strength = r.strength && dose && (r.strength.unit === dose.unit || (r.strength.unit === "serving" && dose.count === 1)) ? r.strength.strength : undefined;
+        const filled = !!(dose || strength || r.protein || r.label);
         setList((xs) => [...xs, {
           name: r.name || "Supplement", url: r.url, timing: r.label?.timings?.[0] ?? "unsure",
           ...(r.label?.timings ? { timings: r.label.timings } : {}),
-          ...(r.label?.dose ? { dose: r.label.dose } : {}),
+          ...(dose ? { dose } : {}),
+          ...(strength ? { strength } : {}),
+          ...(filled ? { unchecked: true } : {}),
+          ...(r.protein?.proteinG ? { proteinG: r.protein.proteinG } : {}),
+          ...(r.protein?.kcal ? { kcal: r.protein.kcal } : {}),
           ...(r.label ? { directions: r.label.directions } : {}),
         }]);
         setFind("");
-        setNote(r.label ? "Added below. Tap it to check it against your bottle, then save." : "Added below, but we found no directions on that page. Tap it to fill them in from your bottle.");
+        const missing = r.protein ? (r.protein.kcal ? "" : "calories") : [!dose && "how many", !strength && "the amount in one", !r.label?.timings && "the time"].filter(Boolean).join(", ");
+        setNote(filled ? `Added below with what we found online. Check it against your label${missing ? `, and add ${missing}` : ""}.` : "Added below, but we found no details on that page. Tap it to fill them in from your label.");
       } else {
         const { products = [], product = text.trim(), unknownBrand } = await lookup({ name: text.trim().slice(0, 60) });
         setFound(products);
@@ -152,6 +163,7 @@ export function SupplementSetup() {
         const home = isOpen || groupsOf(s)[0] === g.id;
         const times = timesOf(s);
         const total = dailyTotal(s);
+        const serving = servingNutrition(s);
         return (
           <div key={i} id={home ? `supplement-${i}` : undefined} className="scroll-mt-4">
           <Card className={`mt-3 !p-0 ${s.paused ? "opacity-60" : ""}`}>
@@ -161,11 +173,18 @@ export function SupplementSetup() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name || "New supplement"}</span>
                 <span className="block text-xs text-muted">{[s.paused && "Paused", times.map((t) => SUPPLEMENT_TIMING_LABELS[t]).join(", "), doseText(s)].filter(Boolean).join(" · ")}</span>
+                {s.unchecked && <span className="block text-xs text-protein">Found online. Check your label.</span>}
                 {!isOpen && (!s.dose || times.includes("unsure")) && <span className="block text-xs text-brand-600">{!s.dose && times.includes("unsure") ? "Add the amount and time" : !s.dose ? "Add the amount" : "Choose a time"}</span>}
               </span>
               <Icon name="chevron" className={`h-5 w-5 text-muted ${isOpen ? "rotate-180" : ""}`} />
             </button>
             {isOpen && <div id={`supplement-${i}-details`} className="border-t border-line p-4">
+            {s.unchecked && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bg p-3 text-xs">
+                <span>We filled this in from the product page. It may be wrong, so check your label and correct it.</span>
+                <button type="button" onClick={() => update(i, {})} className="rounded-full border border-line px-3 py-1.5 text-sm">It&apos;s right</button>
+              </div>
+            )}
             <label className="text-xs text-muted">Name
               <input maxLength={60} value={s.name} onChange={(e) => update(i, { name: e.target.value })} className={field} />
             </label>
@@ -173,13 +192,18 @@ export function SupplementSetup() {
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className="text-xs text-muted">How many each time
                 <input type="number" min="0" step="any" value={s.dose?.count || ""} className={field}
-                  onChange={(e) => update(i, { dose: e.target.value ? { count: Number(e.target.value), unit: s.dose?.unit ?? "capsule" } : undefined })} />
+                  onChange={(e) => update(i, { dose: e.target.value ? { count: Number(e.target.value), unit: s.dose?.unit ?? (isProtein(s) ? "scoop" : "capsule") } : undefined })} />
               </label>
               <label className="text-xs text-muted">Type
-                <select value={s.dose?.unit ?? "capsule"} disabled={!s.dose} className={field} onChange={(e) => s.dose && update(i, { dose: { ...s.dose, unit: e.target.value } })}>
+                <select value={s.dose?.unit ?? (isProtein(s) ? "scoop" : "capsule")} className={field} onChange={(e) => update(i, { dose: { count: s.dose?.count ?? 1, unit: e.target.value } })}>
                   {DOSE_UNITS.map((u) => <option key={u}>{u}</option>)}
                 </select>
               </label>
+              {isProtein(s) ? ([["proteinG", "Protein in one (g)"], ["kcal", "Calories in one"]] as const).map(([k, label]) => (
+                <label key={k} className="text-xs text-muted">{label}
+                  <input type="number" min="0" step="any" value={s[k] || ""} className={field} onChange={(e) => update(i, { [k]: e.target.value ? Number(e.target.value) : undefined })} />
+                </label>
+              )) : <>
               <label className="text-xs text-muted">Amount in one (see label)
                 <input type="number" min="0" step="any" value={s.strength?.amount || ""} className={field}
                   onChange={(e) => update(i, { strength: e.target.value ? { amount: Number(e.target.value), unit: s.strength?.unit ?? "mg" } : undefined })} />
@@ -189,6 +213,7 @@ export function SupplementSetup() {
                   {STRENGTH_UNITS.map((u) => <option key={u}>{u}</option>)}
                 </select>
               </label>
+              </>}
             </div>
             {times.map((t, n) => (
               <div key={n} className="mt-3 flex items-end gap-2">
@@ -201,9 +226,9 @@ export function SupplementSetup() {
               </div>
             ))}
             {times.length < 4 && <button type="button" onClick={() => setTimes(i, [...times, "unsure"])} className="mt-2 text-xs font-medium text-brand-600">+ Another time of day</button>}
-            <p className="mt-3 text-sm">{total ? <>Daily total: <strong>{total}</strong></> : <span className="text-muted">Fill in how many and the amount to see your daily total.</span>}</p>
+            <p className="mt-3 text-sm">{isProtein(s) ? (serving ? <>Each time: <strong>{serving.protein} g protein{serving.kcal ? `, ${serving.kcal} kcal` : ""}</strong>. Counts when you mark it Done.</> : <span className="text-muted">Copy the protein and calories from your label.</span>) : total ? <>Daily total: <strong>{total}</strong></> : <span className="text-muted">Fill in how many and the amount to see your daily total.</span>}</p>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
-              <button type="button" onClick={() => update(i, { paused: !s.paused })} className="text-brand-600">{s.paused ? "Resume" : "Pause"}</button>
+              <button type="button" onClick={() => update(i, { paused: !s.paused, unchecked: s.unchecked })} className="text-brand-600">{s.paused ? "Resume" : "Pause"}</button>
               <button type="button" onClick={() => { setList((xs) => xs.filter((_, j) => j !== i)); setOpen(null); }} className="text-muted hover:text-fg">Remove</button>
               {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">View product</a>}
             </div>

@@ -16,7 +16,7 @@ export const SUPPLEMENT_TIMING_HINTS: Partial<Record<SupplementTiming, string>> 
   "empty-stomach": "Away from food. Follow the label for how long.",
   unsure: "Check the label, then set a time.",
 };
-export const DOSE_UNITS = ["capsule", "tablet", "softgel", "gummy", "scoop", "strip", "sachet", "drop", "spray", "teaspoon", "ml", "g"] as const;
+export const DOSE_UNITS = ["capsule", "tablet", "softgel", "gummy", "scoop", "serving", "strip", "sachet", "drop", "spray", "teaspoon", "ml", "g"] as const;
 export const STRENGTH_UNITS = ["mg", "mcg", "g", "IU"] as const;
 export const MAX_SUPPLEMENTS = 10;
 
@@ -66,9 +66,15 @@ export function parseSupplement(v: unknown): Supplement | null {
     if (!isRecord(v.strength) || !isAmount(v.strength.amount, 100000) || !STRENGTH_UNITS.includes(v.strength.unit as never)) return null;
     out.strength = { amount: v.strength.amount, unit: v.strength.unit as string };
   }
+  if (v.proteinG !== undefined) { if (!isAmount(v.proteinG, 200)) return null; out.proteinG = v.proteinG; }
+  if (v.kcal !== undefined) { if (!isAmount(v.kcal, 2000)) return null; out.kcal = v.kcal; }
   if (v.directions !== undefined) {
     if (typeof v.directions !== "string" || v.directions.length > 300) return null;
     if (v.directions.trim()) out.directions = v.directions.trim();
+  }
+  if (v.unchecked !== undefined) {
+    if (typeof v.unchecked !== "boolean") return null;
+    if (v.unchecked) out.unchecked = true;
   }
   if (v.paused !== undefined) {
     if (typeof v.paused !== "boolean") return null;
@@ -88,6 +94,14 @@ export function dailyTotal(s: Supplement): string {
   if (!s.dose || !s.strength) return "";
   const total = s.dose.count * s.strength.amount * timesOf(s).length;
   return `${+total.toFixed(3)} ${s.strength.unit}`;
+}
+
+export const isProtein = (s: Supplement) => s.proteinG !== undefined || /\b(?:whey|protein|casein|mass gainer|gainer)\b/i.test(s.name);
+
+/** What one serving adds to the day, when the label amounts are known. */
+export function servingNutrition(s: Supplement): { protein: number; kcal: number } | null {
+  if (!s.dose || (!s.proteinG && !s.kcal)) return null;
+  return { protein: +((s.proteinG ?? 0) * s.dose.count).toFixed(1), kcal: Math.round((s.kcal ?? 0) * s.dose.count) };
 }
 
 /** Active supplements grouped in the order they come up in a day. */

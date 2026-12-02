@@ -1,7 +1,7 @@
 import test, { after, before, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, deleteField, doc, documentId, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, where } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, documentId, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from "firebase/firestore";
 
 let env;
 before(async () => {
@@ -77,6 +77,26 @@ test("day records can be merged and cleared, but not malformed", async () => {
   await assertSucceeds(merge({ checks: { a: { status: "done", title: "A", at: 1 } } }));
   await assertSucceeds(merge({ checks: { a: deleteField() }, mood: deleteField() }));
   for (const bad of [{ mood: 9 }, { weightKg: 5 }, { sleepHours: 30 }, { note: "x".repeat(501) }, { plan: {} }, { checks: [] }]) await assertFails(merge(bad));
+});
+
+test("AI use only counts up, together, to the daily limit", async () => {
+  const today = String(Math.floor(Date.now() / 86400000));
+  const use = (db, uid, day = today) => { const b = writeBatch(db); b.set(doc(db, `users/${uid}/aiUsage/${day}`), { count: increment(1) }, { merge: true }); b.set(doc(db, `aiUsage/${day}`), { count: increment(1) }, { merge: true }); return b.commit(); };
+  const mine = doc(alice(), `users/alice/aiUsage/${today}`);
+  await assertSucceeds(use(alice(), "alice"));
+  await assertFails(setDoc(mine, { count: 0 }));
+  await assertFails(setDoc(mine, { count: 5 }));
+  await assertFails(deleteDoc(mine));
+  await assertFails(setDoc(doc(alice(), `aiUsage/${today}`), { count: increment(1) }, { merge: true }));
+  await assertFails(deleteDoc(doc(alice(), `aiUsage/${today}`)));
+  await assertFails(use(alice(), "bob"));
+  await assertFails(use(guest(), "alice"));
+  await assertFails(use(alice(), "alice", String(Number(today) + 1)));
+  for (let i = 1; i < 30; i++) await assertSucceeds(use(alice(), "alice"));
+  await assertFails(use(alice(), "alice"));
+  await assertSucceeds(use(bob(), "bob"));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `aiUsage/${today}`), { count: 300 }));
+  await assertFails(use(bob(), "bob"));
 });
 
 test("unlisted collections are denied even to the owner", async () => {

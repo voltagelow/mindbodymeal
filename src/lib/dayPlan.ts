@@ -2,7 +2,7 @@ import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } 
 import { targets } from "./nutrition.ts";
 import { MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
-import { doseText, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
+import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
 
 export interface PlanItem {
   id: string;
@@ -17,7 +17,7 @@ export interface PlanItem {
   planned?: PlannedMeal;
   goalKcal?: number;
   /** Which of the client's supplements this is. */
-  supplement?: { index: number };
+  supplement?: { index: number; protein?: number; kcal?: number };
 }
 export interface DayPlan { source: "self" | "coach"; items: PlanItem[] }
 
@@ -71,7 +71,7 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
       item: {
         id: `${base}_${time + 1}`, kind: "supplement", title: s.name, detail: doseText(s),
         when: timing === "unsure" ? "Any time" : SUPPLEMENT_TIMING_LABELS[timing],
-        supplement: { index },
+        supplement: { index, ...servingNutrition(s) },
       },
     }));
   });

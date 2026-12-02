@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPatch, EMPTY_DAY, parseDay } from "./dayData.ts";
+import { applyPatch, EMPTY_DAY, parseDay, withSupplements } from "./dayData.ts";
 import { matchChecks, planAccess, planEntryId, planItemOf, suggestedPlan, todayItems } from "./dayPlan.ts";
 
 const check = { status: "done" as const, title: "Oats", at: 1 };
@@ -67,4 +67,10 @@ test("an old supplement mark is matched by name, and only removed ones are left 
 test("plan entries link back to their item", () => {
   assert.equal(planItemOf(planEntryId("2026-12-02", "meal-lunch"), "2026-12-02"), "meal-lunch");
   assert.equal(planItemOf("abc", "2026-12-02"), null);
+});
+
+test("only done protein supplements count towards the day", () => {
+  const c = { title: "Whey", at: 1, protein: 24, kcal: 120 };
+  const rec = parseDay("2026-12-02", { checks: { a: { ...c, status: "done" }, b: { ...c, status: "skipped" } } })!;
+  assert.deepEqual(withSupplements({ kcal: 500, protein: 20, carbs: 1 }, rec), { kcal: 620, protein: 44, carbs: 1 });
 });

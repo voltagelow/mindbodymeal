@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
+import { authHeader } from "@/lib/authHeader";
 import { useSpeech } from "@/lib/useSpeech";
 import { Icon } from "@/components/Icon";
 import { Btn } from "@/components/ui";
@@ -20,9 +21,9 @@ export default function Ask() {
     if (!question.trim() || busy || !profile) return;
     setMsgs((m) => [...m, { role: "user", text: question }]); setQ(""); setBusy(true);
     try {
-      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question }) });
       const data = await res.json();
-      setMsgs((m) => [...m, { role: "coach", text: data.answer ?? data.error ?? "Sorry, something went wrong." }]);
+      setMsgs((m) => [...m, { role: "coach", text: (data.answer ?? data.error ?? "Sorry, something went wrong.") + (data.access === "signin" ? "\n\nThis is a basic answer. Sign in to ask AI." : data.access === "limit" ? "\n\nThis is a basic answer. Today's AI limit is reached." : "") }]);
     } catch {
       setMsgs((m) => [...m, { role: "coach", text: "I couldn't reach the server. Check your connection and try again." }]);
     } finally { setBusy(false); }

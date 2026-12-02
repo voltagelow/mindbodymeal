@@ -20,7 +20,7 @@ Live: https://mindbodymeal.vercel.app
 | Framework | Next.js 16 (App Router) · React 19 · TypeScript |
 | Styling | Tailwind CSS v4 |
 | Voice | Browser Web Speech API |
-| AI | Google Gemini free tier via REST, behind server routes with per-IP rate limiting |
+| AI | Google Gemini free tier via REST, behind server routes; needs sign-in, with daily limits (30 per person, 300 in total) enforced by `firestore.rules` |
 | Storage | Firestore for signed-in profiles, meals and water; `localStorage` for guests (signed-in profiles are also cached there until sign-out) |
 | Hosting | Vercel Hobby |
 

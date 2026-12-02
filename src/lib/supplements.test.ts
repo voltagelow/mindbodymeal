@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanProductUrl, dailyTotal, groupsOf, parseProductUrl, STACK_GROUPS, SUPPLEMENT_TIMINGS, parseSupplement, readDirections, supplementSchedule } from "./supplements.ts";
+import { cleanProductUrl, dailyTotal, groupsOf, parseProductUrl, STACK_GROUPS, SUPPLEMENT_TIMINGS, parseSupplement, readDirections, servingNutrition, supplementSchedule } from "./supplements.ts";
 
 const zinc = { name: "Zinc", timing: "with-meal" as const, dose: { count: 2, unit: "capsule" }, strength: { amount: 25, unit: "mg" } };
 
@@ -30,6 +30,7 @@ test("leaves unclear directions for the user", () => {
 
 test("validation rejects bad links and amounts, keeps old records", () => {
   assert.deepEqual(parseSupplement({ name: " D3 ", timing: "morning" }), { name: "D3", timing: "morning" });
+  assert.equal(parseSupplement({ ...zinc, unchecked: true })?.unchecked, true);
   assert.equal(parseSupplement({ ...zinc, url: "javascript:alert(1)" }), null);
   assert.equal(parseSupplement({ ...zinc, dose: { count: -1, unit: "capsule" } }), null);
   assert.equal(parseProductUrl("http://example.com"), null);
@@ -47,4 +48,12 @@ test("every time belongs to exactly one section of the stack", () => {
   for (const t of SUPPLEMENT_TIMINGS) assert.equal(STACK_GROUPS.filter((g) => (g.timings as readonly string[]).includes(t)).length, 1, t);
   assert.deepEqual(groupsOf({ name: "X", timing: "morning", timings: ["morning", "bedtime"] }), ["morning", "night"]);
   assert.deepEqual(groupsOf({ name: "X", timing: "with-meal" }), ["around"]);
+});
+
+test("protein supplements work out one serving", () => {
+  const whey = { name: "Whey", timing: "morning" as const, dose: { count: 1.5, unit: "scoop" }, proteinG: 24, kcal: 120 };
+  assert.deepEqual(servingNutrition(whey), { protein: 36, kcal: 180 });
+  assert.deepEqual(parseSupplement(whey), whey);
+  assert.equal(parseSupplement({ ...whey, proteinG: -1 }), null);
+  assert.equal(servingNutrition({ name: "Whey", timing: "morning", proteinG: 24 }), null);
 });

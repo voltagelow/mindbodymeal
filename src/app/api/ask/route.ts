@@ -1,3 +1,4 @@
+import { claimAi } from "@/lib/aiQuota";
 import { gemini, rateLimited } from "@/lib/ai";
 
 const SYSTEM = `You are MindBodyMeal, a friendly, evidence-based nutrition and fitness coach.
@@ -17,13 +18,14 @@ export async function POST(req: Request) {
   if (typeof question !== "string" || !question.trim() || question.length > 800)
     return Response.json({ error: "Please ask a shorter question." }, { status: 400 });
 
-  if (!rateLimited(req, 20)) {
+  const access = rateLimited(req, 20) ? "limit" : await claimAi(req);
+  if (access === "ok") {
     const answer = await gemini(question, { system: SYSTEM }).catch(() => null);
     if (answer) return Response.json({ answer, source: "ai" });
   }
   const hit = FALLBACK.find(([re]) => re.test(question));
   return Response.json({
     answer: hit?.[1] ?? "I'm running in offline mode right now, so I can answer common topics: protein, snacks, hydration, weight loss and sleep. Try asking about one of those!",
-    source: "offline",
+    source: "offline", access,
   });
 }

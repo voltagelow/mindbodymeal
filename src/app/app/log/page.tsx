@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { allergyWarnings } from "@/lib/allergyCheck";
 import { stepItem, stepOf } from "@/lib/portions";
+import { authHeader } from "@/lib/authHeader";
 import { mealForTime } from "@/lib/nutrition";
 import { planEntryId, planItemOf } from "@/lib/dayPlan";
 import { DayPicker, dayFromUrl } from "@/components/DayPicker";
@@ -60,10 +61,10 @@ function Log({ query }: { query: string }) {
     if (!input.trim()) return;
     setBusy(true); setErr(""); setItems(null); setNotes([]); setOpen(null);
     try {
-      const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: input }) });
+      const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ text: input }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setItems(data.items); setSource(data.source); setNotes(data.notes ?? []);
+      setItems(data.items); setSource(data.source); setNotes([...(data.notes ?? []), ...(data.access === "signin" ? ["Sign in to use AI estimates."] : data.access === "limit" ? ["Today's AI limit is reached, so this is a basic estimate."] : [])]);
       if (!data.items.length) setErr("Couldn't recognise any foods. Try naming them more simply, e.g. “2 eggs and toast”.");
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");

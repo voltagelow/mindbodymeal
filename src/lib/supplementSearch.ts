@@ -11,7 +11,7 @@ export const BRANDS: Brand[] = [
 /** Well-known brands we can't search, so we can say so. */
 const OTHERS: [string, RegExp][] = [
   ["TrueBasics", /\btrue\s?basics?\b/i], ["MuscleBlaze", /\bmuscle\s?blaze\b/i], ["OZiva", /\boziva\b/i], ["HealthKart", /\bhealth\s?kart\b/i], ["HK Vitals", /\bhk\s?vitals?\b/i],
-  ["Himalaya", /\bhimalaya\b/i], ["Nordic Naturals", /\bnordic\s?naturals?\b/i], ["Boldfit", /\bboldfit\b/i], ["Plix", /\bplix\b/i], ["Kapiva", /\bkapiva\b/i], ["Nutrabay", /\bnutrabay\b/i], ["Optimum Nutrition", /\boptimum\s?nutrition\b/i],
+  ["Himalaya", /\bhimalaya\b/i], ["Nordic Naturals", /\bnordic\s?naturals?\b/i], ["Boldfit", /\bboldfit\b/i], ["Plix", /\bplix\b/i], ["Kapiva", /\bkapiva\b/i], ["Nutrabay", /\bnutrabay\b/i], ["Optimum Nutrition", /\boptimum\s?nutrition\b|\bby ON$|\bfrom ON$/i],
 ];
 
 export interface Query { product: string; brands: Brand[]; unknownBrand: string | null }

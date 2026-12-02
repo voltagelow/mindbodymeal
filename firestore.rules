@@ -2,6 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Anything not matched below is denied.
+    // Everyone's AI use per day. Only grows together with the caller's own count.
+    match /aiUsage/{day} {
+      allow create, update: if request.auth != null
+        && day == string(int(request.time.toMillis() / 86400000))
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+        && request.resource.data.count <= 300
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day)).data.count
+          == (exists(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day))
+            ? get(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day)).data.count : 0) + 1;
+    }
+
     match /users/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
@@ -17,6 +29,15 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['profile', 'updatedAt'])
         && request.resource.data.profile is map
         && request.resource.data.updatedAt is timestamp;
+
+      // Can only go up by one, for today, to the daily limit. Never reset or deleted.
+      match /aiUsage/{day} {
+        allow create, update: if isOwner()
+          && day == string(int(request.time.toMillis() / 86400000))
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+          && request.resource.data.count <= 30;
+      }
 
       match /entries/{entryId} {
         allow read, delete: if isOwner();

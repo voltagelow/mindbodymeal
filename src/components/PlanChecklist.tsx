@@ -37,7 +37,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
         if (status === "done") actions.addEntry({ id: entryId, time: Date.now(), meal: item.meal, text: item.title, items: item.foods }, day);
         else actions.removeEntry(entryId, day);
       }
-      actions.patchDay({ checks: { [item.id]: { status, title: item.title.slice(0, 120), at: Date.now(), ...(text.trim() ? { note: text.trim().slice(0, 200) } : {}) } } }, day);
+      actions.patchDay({ checks: { [item.id]: { status, title: item.title.slice(0, 120), at: Date.now(), ...(status === "done" && item.supplement?.protein !== undefined ? { protein: item.supplement.protein, kcal: item.supplement.kcal ?? 0 } : {}), ...(text.trim() ? { note: text.trim().slice(0, 200) } : {}) } } }, day);
       setAsking(null); setNote(""); setConfirming(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); }
   }
@@ -75,6 +75,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
                 {!check && item.detail && <p className="text-sm text-muted">{item.detail}</p>}
                 {!check && item.kcal && <p className="text-xs text-muted">≈ {item.kcal} kcal planned</p>}
                 {item.meal && <MealCalories entries={entries} meal={item.meal} day={day} onRemove={onRemove} />}
+                {item.supplement?.protein !== undefined && <p className="text-xs text-muted">{[item.supplement.protein ? `${item.supplement.protein} g protein` : "", item.supplement.kcal ? `${item.supplement.kcal} kcal` : ""].filter(Boolean).join(" · ")}</p>}
                 {check?.note && <p className="text-sm text-muted">{check.note}</p>}
               </div>
               {check && (

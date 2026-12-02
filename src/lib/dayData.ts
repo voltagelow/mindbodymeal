@@ -24,8 +24,10 @@ const isId = (id: string) => /^[A-Za-z0-9_-]{1,64}$/.test(id);
 
 function parseCheck(v: unknown): Check | null {
   if (!isRecord(v) || !["done", "changed", "skipped"].includes(v.status as string) || !isText(v.title, 120)
-    || !inRange(v.at, 0, 1e15) || (v.note !== undefined && !isText(v.note, 200))) return null;
-  return { status: v.status as Check["status"], title: v.title, at: v.at, ...(v.note ? { note: v.note as string } : {}) };
+    || !inRange(v.at, 0, 1e15) || (v.note !== undefined && !isText(v.note, 200))
+    || (v.protein !== undefined && !inRange(v.protein, 0, 20000)) || (v.kcal !== undefined && !inRange(v.kcal, 0, 200000))) return null;
+  return { status: v.status as Check["status"], title: v.title, at: v.at, ...(v.note ? { note: v.note as string } : {}),
+    ...(v.protein !== undefined ? { protein: v.protein as number } : {}), ...(v.kcal !== undefined ? { kcal: v.kcal as number } : {}) };
 }
 
 function parseActivity(v: unknown): LoggedActivity | null {
@@ -84,4 +86,10 @@ export function applyPatch(current: DayRecord, patch: DayPatch): DayRecord {
     else next[key] = value;
   }
   return next as unknown as DayRecord;
+}
+
+/** Adds protein supplements marked Done to what was eaten. */
+export function withSupplements<T extends { kcal: number; protein: number }>(eaten: T, record: DayRecord | undefined): T {
+  const done = Object.values(record?.checks ?? {}).filter((c) => c.status === "done");
+  return { ...eaten, kcal: Math.round(eaten.kcal + done.reduce((n, c) => n + (c.kcal ?? 0), 0)), protein: Math.round(eaten.protein + done.reduce((n, c) => n + (c.protein ?? 0), 0)) };
 }
