@@ -47,6 +47,17 @@ npm run dev                  # http://localhost:3000
 ```
 Open `/app?demo=1` to load two weeks of sample data.
 
+## Sign-in (Firebase email link, Spark plan)
+Optional account sign-in lives at `/signin`. Without Firebase config the page shows a setup message and the app stays fully local.
+1. In the [Firebase console](https://console.firebase.google.com) create a project on the **Spark (free)** plan. Do not add billing or upgrade to Blaze.
+2. **Build → Authentication → Sign-in method**: enable **Email/Password** and turn on **Email link (passwordless sign-in)**.
+3. **Authentication → Settings → Authorized domains**: add `localhost`, your `*.vercel.app` domain, `mindbodymeal.com` and `www.mindbodymeal.com`.
+4. **Project settings → Your apps**: register a Web app and copy its config.
+5. Set these variables in `.env.local` and in Vercel (**Settings → Environment Variables**, all environments), then redeploy:
+   `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`.
+
+The email is kept in `localStorage` on the requesting device only, never in the link URL. If the link is opened on another device the user is asked to re-enter the email. Sessions persist in the browser until sign-out. Run unit tests with `npm test`.
+
 ## Deploy for free
 1. Push to GitHub, then on vercel.com choose **Add New → Project** and import the repo.
 2. Set the production framework preset to **Next.js** and leave build settings at their detected defaults.
