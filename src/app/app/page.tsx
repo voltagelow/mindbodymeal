@@ -3,6 +3,7 @@ import Link from "next/link";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
 import { Card, MacroBar, Ring } from "@/components/ui";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import type { MealType } from "@/lib/types";
 
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
@@ -25,7 +26,10 @@ export default function Today() {
       <header className="flex items-end justify-between">
         <div>
           <p className="text-sm text-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h1 className="text-2xl font-semibold">{greet}, {profile.name}</h1>
+          <div className="mt-1 flex items-center gap-3">
+            <ProfileAvatar avatarId={profile.avatarId} />
+            <h1 className="text-2xl font-semibold">{greet}, {profile.name}</h1>
+          </div>
         </div>
         {s > 0 && <span className="rounded-full bg-card px-3 py-1 text-sm ring-1 ring-line">🔥 {s}-day streak</span>}
       </header>

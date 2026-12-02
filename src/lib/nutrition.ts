@@ -10,7 +10,7 @@ export function targets(p: Profile): Macros {
   const protein = Math.round(p.weightKg * (p.goal === "maintain" ? 1.6 : 2));
   const fat = Math.round((kcal * 0.28) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { kcal, protein, carbs, fat };
+  return { kcal, protein, carbs, fat, ...p.targetOverrides };
 }
 
 export function sum(entries: Entry[]): Macros {

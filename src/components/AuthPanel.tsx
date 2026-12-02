@@ -10,6 +10,7 @@ import {
 } from "firebase/auth";
 import { authErrorMessage, isValidEmail, PENDING_EMAIL_KEY } from "@/lib/authLogic";
 import { getFirebaseAuth, isFirebaseConfigured, missingConfig } from "@/lib/firebase";
+import { actions } from "@/lib/store";
 
 type Phase = "loading" | "signedOut" | "needEmail" | "sent" | "signedIn";
 
@@ -113,6 +114,7 @@ export function AuthPanel() {
     try {
       window.localStorage.removeItem(PENDING_EMAIL_KEY);
       if (auth) await signOut(auth);
+      actions.clearProfile();
       setUser(null);
       setPhase("signedOut");
     } catch (err) {

@@ -4,6 +4,15 @@ import { useStore } from "@/lib/store";
 import { targets } from "@/lib/nutrition";
 import { dailyPlan } from "@/lib/plan";
 import { Card } from "@/components/ui";
+import type { SupplementTiming } from "@/lib/types";
+
+const TIMING_LABELS: Record<SupplementTiming, string> = {
+  morning: "Morning",
+  "with-meal": "With a meal",
+  "before-workout": "Before workout",
+  evening: "Evening",
+  unsure: "Not sure",
+};
 
 export default function Plan() {
   const { profile } = useStore();
@@ -42,6 +51,24 @@ export default function Plan() {
         </ul>
         <p className="mt-4 text-xs text-muted">Warm up for 5 minutes first. Skip anything that hurts and talk to a professional if you have an injury.</p>
       </Card>
+
+      {(profile.workHours || profile.supplements?.length) && (
+        <Card>
+          <h2 className="font-semibold">Your routine</h2>
+          {profile.workHours && <p className="mt-2 text-sm text-muted">Usual work hours: {profile.workHours.start}–{profile.workHours.end}</p>}
+          {profile.supplements?.length ? (
+            <ul className="mt-3 space-y-2 text-sm">
+              {profile.supplements.map((supplement, index) => (
+                <li key={`${supplement.name}-${index}`} className="flex justify-between gap-3">
+                  <span>{supplement.name}</span>
+                  <span className="text-muted">{TIMING_LABELS[supplement.timing]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-3 text-xs text-muted">These are the preferences you entered, not supplement or medical recommendations.</p>
+        </Card>
+      )}
 
       <p className="text-center text-xs text-muted">A new plan every day. Want a swap? Ask the coach.</p>
     </div>
