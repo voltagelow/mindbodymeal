@@ -1,5 +1,5 @@
 import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "./types";
-import { SUPPLEMENT_TIMINGS } from "./supplements.ts";
+import { parseSupplement } from "./supplements.ts";
 
 const GOALS: Goal[] = ["lose", "maintain", "gain"];
 const DIETS: Diet[] = ["omnivore", "vegetarian", "vegan", "pescatarian"];
@@ -69,9 +69,9 @@ export function parseProfile(value: unknown): Profile | null {
     if (!Array.isArray(rawSupplements) || rawSupplements.length > 10) return null;
     supplements = [];
     for (const item of rawSupplements) {
-      if (!isRecord(item) || typeof item.name !== "string" || !item.name.trim() || item.name.length > 60
-        || !isOneOf(item.timing, SUPPLEMENT_TIMINGS)) return null;
-      supplements.push({ name: item.name.trim(), timing: item.timing });
+      const supplement = parseSupplement(item);
+      if (!supplement) return null;
+      supplements.push(supplement);
     }
   }
 

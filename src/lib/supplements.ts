@@ -1,11 +1,115 @@
-import type { SupplementTiming } from "./types";
+import type { Supplement, SupplementTiming } from "./types";
 
 export const SUPPLEMENT_TIMING_LABELS: Record<SupplementTiming, string> = {
   morning: "Morning",
+  "empty-stomach": "Empty stomach",
   "with-meal": "With a meal",
   "before-workout": "Before workout",
   evening: "Evening",
+  bedtime: "Bedtime",
   unsure: "Not sure",
 };
-
 export const SUPPLEMENT_TIMINGS = Object.keys(SUPPLEMENT_TIMING_LABELS) as SupplementTiming[];
+/** Short help shown beside each time of day in the plan. */
+export const SUPPLEMENT_TIMING_HINTS: Partial<Record<SupplementTiming, string>> = {
+  "empty-stomach": "Away from food. Follow the label for how long.",
+  unsure: "Check the label, then set a time.",
+};
+export const DOSE_UNITS = ["capsule", "tablet", "softgel", "gummy", "scoop", "strip", "sachet", "drop", "spray", "teaspoon", "ml", "g"] as const;
+export const STRENGTH_UNITS = ["mg", "mcg", "g", "IU"] as const;
+export const MAX_SUPPLEMENTS = 10;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isAmount = (v: unknown, max: number): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= max;
+const isTiming = (v: unknown): v is SupplementTiming => SUPPLEMENT_TIMINGS.includes(v as SupplementTiming);
+
+export function parseProductUrl(value: unknown): URL | null {
+  if (typeof value !== "string" || value.length > 500) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.port && !url.username && !url.password ? url : null;
+  } catch { return null; }
+}
+
+export function parseSupplement(v: unknown): Supplement | null {
+  if (!isRecord(v) || typeof v.name !== "string" || !v.name.trim() || v.name.length > 60 || !isTiming(v.timing)) return null;
+  const out: Supplement = { name: v.name.trim(), timing: v.timing };
+  if (v.timings !== undefined) {
+    if (!Array.isArray(v.timings) || v.timings.length < 1 || v.timings.length > 4 || !v.timings.every(isTiming)
+      || v.timings[0] !== v.timing) return null;
+    out.timings = [...v.timings];
+  }
+  if (v.url !== undefined) {
+    const url = parseProductUrl(v.url);
+    if (!url) return null;
+    out.url = url.href;
+  }
+  if (v.dose !== undefined) {
+    if (!isRecord(v.dose) || !isAmount(v.dose.count, 100) || !DOSE_UNITS.includes(v.dose.unit as never)) return null;
+    out.dose = { count: v.dose.count, unit: v.dose.unit as string };
+  }
+  if (v.strength !== undefined) {
+    if (!isRecord(v.strength) || !isAmount(v.strength.amount, 100000) || !STRENGTH_UNITS.includes(v.strength.unit as never)) return null;
+    out.strength = { amount: v.strength.amount, unit: v.strength.unit as string };
+  }
+  if (v.directions !== undefined) {
+    if (typeof v.directions !== "string" || v.directions.length > 300) return null;
+    if (v.directions.trim()) out.directions = v.directions.trim();
+  }
+  if (v.paused !== undefined) {
+    if (typeof v.paused !== "boolean") return null;
+    if (v.paused) out.paused = true;
+  }
+  return out;
+}
+
+export const timesOf = (s: Supplement): SupplementTiming[] => s.timings ?? [s.timing];
+
+export function doseText(s: Supplement): string {
+  return s.dose ? `${s.dose.count} ${s.dose.unit}${s.dose.count === 1 || ["ml", "g"].includes(s.dose.unit) ? "" : "s"}` : "";
+}
+
+/** Arithmetic on what the user entered; never a recommended amount. */
+export function dailyTotal(s: Supplement): string {
+  if (!s.dose || !s.strength) return "";
+  const total = s.dose.count * s.strength.amount * timesOf(s).length;
+  return `${+total.toFixed(3)} ${s.strength.unit}`;
+}
+
+/** Active supplements grouped in the order they come up in a day. */
+export function supplementSchedule(list: Supplement[]): { timing: SupplementTiming; items: Supplement[] }[] {
+  return SUPPLEMENT_TIMINGS
+    .map((timing) => ({ timing, items: list.filter((s) => !s.paused && timesOf(s).includes(timing)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+export interface LabelInfo { directions: string; dose?: Supplement["dose"]; timings?: SupplementTiming[] }
+const WORDS: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4 };
+
+/** Finds the maker's own directions in page text. Unclear amounts or times are left for the user. */
+export function readDirections(text: string): LabelInfo | null {
+  const m = text.match(/\b(?:take|consume|dissolve|mix|chew|place)\s+(\d+(?:\.\d+)?|a|one|two|three|four)((?:\s*(?:-|–|to|or)\s*)(?:\d+|one|two|three|four))?\s+(?:\w+\s+)?(capsule|tablet|softgel|gummy|gummie|scoop|strip|sachet|drop|spray|teaspoon)s?\b[^.]{0,160}/i)
+    ?? text.match(/\b(?:take|consume|dissolve|mix|chew|place)\s+(\d+|one|two|three|four)()\s+(gumm)ies\b[^.]{0,160}/i);
+  if (!m) return null;
+  const rest = text.slice(m.index! + m[0].length).match(/^\.?[^.]{0,120}\./)?.[0] ?? "";
+  const extra = /nausea|meal|food|empty|bed|water/i.test(rest) ? rest : "";
+  const directions = (m[0] + extra).replace(/\s+/g, " ").trim().slice(0, 300);
+  const unit = m[3].toLowerCase().startsWith("gumm") ? "gummy" : m[3].toLowerCase();
+  const info: LabelInfo = { directions };
+  if (!m[2]) info.dose = { count: WORDS[m[1].toLowerCase()] ?? Number(m[1]), unit };
+
+  const main = m[0].toLowerCase();
+  const times: SupplementTiming[] = [];
+  if (/empty stomach|before (?:a |your )?(?:meal|breakfast|food)/.test(main)) times.push("empty-stomach");
+  else if (/(?:with|after) (?:a |your |any )?(?:light )?(?:meal|food|breakfast|lunch|dinner)/.test(main)) times.push("with-meal");
+  else {
+    if (/morning/.test(main)) times.push("morning");
+    if (/before (?:a |your )?work-?out/.test(main)) times.push("before-workout");
+    if (/evening/.test(main)) times.push("evening");
+    if (/bed|sleep/.test(main)) times.push("bedtime");
+  }
+  const repeats = /twice|two times|2 times|2x/.test(main) ? 2 : /thrice|three times|3 times|3x/.test(main) ? 3 : 1;
+  if (repeats > 1 && times.length < repeats) info.timings = Array.from({ length: repeats }, (_, i) => times[i] ?? "unsure");
+  else if (times.length) info.timings = times;
+  return info;
+}

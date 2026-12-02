@@ -48,7 +48,12 @@ export default function Log() {
 
   function save() {
     if (!items?.length) return;
-    actions.addEntry({ id: crypto.randomUUID(), time: Date.now(), meal, text, items });
+    try {
+      actions.addEntry({ id: crypto.randomUUID(), time: Date.now(), meal, text, items });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not save this meal.");
+      return;
+    }
     router.push("/app");
   }
 

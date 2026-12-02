@@ -62,18 +62,6 @@ export default function Today() {
         </div>
       </Card>
 
-      {!profile.supplements?.length && (
-        <Card>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="font-semibold">Supplements (optional)</h2>
-              <p className="mt-1 text-sm text-muted">Add your current stack whenever you’re ready.</p>
-            </div>
-            <Link href="/app/profile/supplements" className="shrink-0 text-sm font-medium text-brand-600">Add stack</Link>
-          </div>
-        </Card>
-      )}
-
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Meals</h2>

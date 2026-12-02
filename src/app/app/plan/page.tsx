@@ -4,13 +4,15 @@ import { useStore } from "@/lib/store";
 import { targets } from "@/lib/nutrition";
 import { dailyPlan } from "@/lib/plan";
 import { Card } from "@/components/ui";
-import { SUPPLEMENT_TIMING_LABELS } from "@/lib/supplements";
+import { dailyTotal, doseText, SUPPLEMENT_TIMING_HINTS, SUPPLEMENT_TIMING_LABELS, supplementSchedule } from "@/lib/supplements";
 
 export default function Plan() {
   const { profile } = useStore();
   if (!profile) return null;
   const t = targets(profile);
   const { meals, workout } = dailyPlan(profile.diet, profile.goal, t);
+
+  const schedule = supplementSchedule(profile.supplements ?? []);
 
   return (
     <div className="space-y-5">
@@ -44,28 +46,30 @@ export default function Plan() {
         <p className="mt-4 text-xs text-muted">Warm up for 5 minutes first. Skip anything that hurts and talk to a professional if you have an injury.</p>
       </Card>
 
-      {(profile.workHours || profile.supplements?.length) && (
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold">Your routine</h2>
-            <Link href="/app/profile/supplements" className="text-sm font-medium text-brand-600">
-              {profile.supplements?.length ? "Edit supplements" : "Add supplements"}
-            </Link>
-          </div>
-          {profile.workHours && <p className="mt-2 text-sm text-muted">Usual work hours: {profile.workHours.start}–{profile.workHours.end}</p>}
-          {profile.supplements?.length ? (
-            <ul className="mt-3 space-y-2 text-sm">
-              {profile.supplements.map((supplement, index) => (
-                <li key={`${supplement.name}-${index}`} className="flex justify-between gap-3">
-                  <span>{supplement.name}</span>
-                  <span className="text-muted">{SUPPLEMENT_TIMING_LABELS[supplement.timing]}</span>
+      {schedule.length > 0 && <Card>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Supplements today</h2>
+          <Link href="/app/profile/supplements" className="text-sm font-medium text-brand-600">Edit</Link>
+        </div>
+        {schedule.map((g) => (
+          <div key={g.timing} className="mt-4">
+            <h3 className="text-xs font-medium uppercase tracking-wide text-brand-600">{SUPPLEMENT_TIMING_LABELS[g.timing]}</h3>
+            {SUPPLEMENT_TIMING_HINTS[g.timing] && <p className="text-xs text-muted">{SUPPLEMENT_TIMING_HINTS[g.timing]}</p>}
+            <ul className="mt-2 space-y-2 text-sm">
+              {g.items.map((s, i) => (
+                <li key={`${s.name}-${i}`}>
+                  <div className="flex justify-between gap-3"><span>{s.name}</span><span className="shrink-0 text-muted">{doseText(s)}</span></div>
+                  {dailyTotal(s) && <p className="text-xs text-muted">Daily total: {dailyTotal(s)}</p>}
+                  {s.directions && <p className="text-xs text-muted">{s.directions}</p>}
                 </li>
               ))}
             </ul>
-          ) : null}
-          <p className="mt-3 text-xs text-muted">These are the preferences you entered, not supplement or medical recommendations.</p>
-        </Card>
-      )}
+          </div>
+        ))}
+        <p className="mt-4 text-xs text-muted">Based on what you entered. Not medical advice.</p>
+      </Card>}
+
+      {profile.workHours && <Card><h2 className="font-semibold">Your routine</h2><p className="mt-2 text-sm text-muted">Usual work hours: {profile.workHours.start}–{profile.workHours.end}</p></Card>}
 
       <p className="text-center text-xs text-muted">A new plan every day. Want a swap? Ask the coach.</p>
     </div>

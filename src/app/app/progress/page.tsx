@@ -5,7 +5,8 @@ import { demoState } from "@/lib/demo";
 import { Card, GhostBtn } from "@/components/ui";
 
 export default function Progress() {
-  const { profile, logs, water } = useStore();
+  const { profile, logs, water, sync } = useStore();
+  const onAccount = sync.status !== "off";
   if (!profile) return null;
   const t = targets(profile);
 
@@ -92,15 +93,15 @@ export default function Progress() {
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">Your data</h2>
-          <p className="text-sm text-muted">Everything is stored only in this browser.</p>
+          <p className="text-sm text-muted">{onAccount ? "Saved to your account. Export covers the last 90 days." : "Everything is stored only in this browser."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <GhostBtn onClick={() => {
             const blob = new Blob([JSON.stringify({ profile, logs, water }, null, 2)], { type: "application/json" });
             const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mindbodymeal-data.json"; a.click();
           }}>Export</GhostBtn>
-          <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>
-          <GhostBtn onClick={() => confirm("Delete all data and start over?") && actions.reset()} className="hover:!border-protein">Reset</GhostBtn>
+          {!onAccount && <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>}
+          {!onAccount && <GhostBtn onClick={() => confirm("Delete all data and start over?") && actions.reset()} className="hover:!border-protein">Reset</GhostBtn>}
         </div>
       </Card>
     </div>

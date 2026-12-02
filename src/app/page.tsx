@@ -2,19 +2,10 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { DeveloperInfo } from "@/components/DeveloperInfo";
 
-const FEATURES = [
-  { icon: "🎙️", title: "Just say what you ate", body: "“Two eggs, toast with butter and a latte.” Calories and macros are logged in seconds. No searching, no scanning." },
-  { icon: "🎯", title: "Targets built for you", body: "Your calories and protein, carbs and fat are calculated from your body, activity level and goal, then refined as you go." },
-  { icon: "🥗", title: "A plan for today", body: "Meals that match your diet (vegan, vegetarian, pescatarian or anything) plus a workout that fits your goal." },
-  { icon: "💬", title: "Ask a coach anytime", body: "“What’s a high-protein vegetarian snack?” Get short, practical answers based on what you’ve eaten today." },
-  { icon: "📈", title: "See your progress", body: "Weekly calorie trends, macro balance, hydration and streaks show you habits, not just numbers." },
-  { icon: "🔒", title: "Private by default", body: "No account, no ads. Your data stays on your device." },
-];
-
 const STEPS = [
-  ["Set your goal", "Answer 6 quick questions: lose, maintain or gain."],
-  ["Talk to log", "Tap the mic after each meal. Edit anything with a tap."],
-  ["Follow the plan", "Hit your targets with meals and workouts made for you."],
+  ["Sign in with your email", "We send you a link. There's no password to remember."],
+  ["Tell us your goal", "Answer a few quick questions to get your daily targets."],
+  ["Say what you ate", "Tap the mic, talk, and your calories are added up."],
 ];
 
 export default function Home() {
@@ -23,46 +14,29 @@ export default function Home() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo />
         <nav className="flex items-center gap-6 text-sm">
-          <a href="#features" className="hidden text-muted hover:text-fg sm:block">Features</a>
           <a href="#how" className="hidden text-muted hover:text-fg sm:block">How it works</a>
-          <a href="#developer" className="hidden text-muted hover:text-fg sm:block">Developer</a>
-          <Link href="/app" className="rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Open app</Link>
+          <Link href="/signin" className="rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Sign in</Link>
         </nav>
       </header>
 
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:grid-cols-2 md:pt-20">
         <div>
-          <p className="mb-4 inline-block rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700 dark:bg-brand-700/30 dark:text-brand-100">Voice-first · Free · No sign-up</p>
           <h1 className="text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
             Say what you ate.<br /><span className="text-brand-600">We&apos;ll handle the numbers.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted">
-            MindBodyMeal is your nutrition and fitness companion. Log meals by voice, get a daily plan for your body and goal, and ask a coach anything.
+            Track meals with your voice and get a simple daily plan for food and exercise.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/app" className="rounded-full bg-brand-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-700">Get started free</Link>
-            <Link href="/app?demo=1" className="rounded-full border border-line bg-card px-6 py-3 font-medium hover:border-brand-400">Try with demo data</Link>
+            <Link href="/signin" className="rounded-full bg-brand-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-700">Sign in or sign up</Link>
+            <Link href="/app" className="rounded-full border border-line bg-card px-6 py-3 font-medium hover:border-brand-400">Continue without an account</Link>
           </div>
+          <p className="mt-4 text-sm text-muted">Free. An account saves your meals across devices. Without one, they stay on this device.</p>
         </div>
         <PhoneMock />
       </section>
 
-      <section id="features" className="border-y border-line bg-card py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-3xl font-semibold tracking-tight">Everything you need, nothing you don&apos;t</h2>
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="rounded-2xl border border-line bg-bg p-6">
-                <div className="text-2xl" aria-hidden>{f.icon}</div>
-                <h3 className="mt-3 font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{f.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="how" className="mx-auto max-w-6xl px-5 py-20">
+      <section id="how" className="mx-auto max-w-6xl border-t border-line px-5 py-16">
         <h2 className="text-3xl font-semibold tracking-tight">How it works</h2>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {STEPS.map(([t, b], i) => (
@@ -73,11 +47,6 @@ export default function Home() {
             </li>
           ))}
         </ol>
-        <div className="mt-14 rounded-3xl bg-brand-600 px-8 py-12 text-center text-white">
-          <h2 className="text-3xl font-semibold">Start in under a minute</h2>
-          <p className="mx-auto mt-2 max-w-md text-brand-100">No download, no account. Works in your browser and installs on your phone.</p>
-          <Link href="/app" className="mt-6 inline-block rounded-full bg-white px-6 py-3 font-medium text-brand-700 hover:bg-brand-50">Open MindBodyMeal</Link>
-        </div>
       </section>
 
       <DeveloperInfo />
