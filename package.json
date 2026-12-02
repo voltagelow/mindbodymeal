@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "NEXT_PUBLIC_FIREBASE_EMULATOR=1 NEXT_PUBLIC_FIREBASE_API_KEY=local NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=localhost NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-mindbodymeal NEXT_PUBLIC_FIREBASE_APP_ID=local npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore --project demo-mindbodymeal --import .local-firebase --export-on-exit .local-firebase \"next dev -p 3100\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-mindbodymeal \"node --test tests/firestore.rules.test.mjs\""
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -16,6 +18,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

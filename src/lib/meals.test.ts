@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ALLERGENS, DIETS, parseFoodPrefs, type Allergen } from "./foodPrefs.ts";
+import { allowedMeals, dishAllowed, DISHES, dishSwaps, INGREDIENTS, matchIngredients, MEALS, MEAL_SHARE, pickMeal, similarMeals, sizeMeal } from "./meals.ts";
+import type { Diet, MealType } from "./types.ts";
+
+const none = { allergies: [], avoid: [], regions: [], unavailable: [] };
+const TYPES = Object.keys(MEAL_SHARE) as MealType[];
+const ing = INGREDIENTS as Record<string, { kind: string; allergens: string[]; jain: boolean; n: number[] }>;
+const partsOf = (ids: string[]) => ids.flatMap((d) => DISHES[d].parts.map(([p]) => p as string));
+
+test("every meal, dish and swap refers to real things, and ids are unique", () => {
+  assert.equal(new Set(MEALS.map((m) => m.id)).size, MEALS.length);
+  for (const m of MEALS) for (const [d, n] of m.dishes) { assert.ok(DISHES[d], d); assert.ok(n > 0); }
+  for (const [id, d] of Object.entries(DISHES)) {
+    for (const [p, g] of d.parts) { assert.ok(ing[p], `${id}:${p}`); assert.ok(g > 0); }
+    for (const a of d.alt) assert.ok(DISHES[a], `${id} -> ${a}`);
+  }
+});
+
+test("ingredient calories agree with their macros", () => {
+  for (const [id, { n: [k, p, c, f] }] of Object.entries(ing)) if (k > 60) assert.ok(Math.abs(4 * p + 4 * c + 9 * f - k) / k < 0.15, id);
+});
+
+test("every diet has choices for every meal, and nothing it shouldn't", () => {
+  const bad: Record<Diet, (x: { kind: string; jain: boolean }) => boolean> = {
+    omnivore: () => false, pescatarian: (x) => x.kind === "meat", eggetarian: (x) => ["meat", "fish"].includes(x.kind),
+    vegetarian: (x) => ["meat", "fish", "egg"].includes(x.kind), vegan: (x) => x.kind !== "plant", jain: (x) => !x.jain || ["meat", "fish", "egg", "honey"].includes(x.kind),
+  };
+  for (const diet of DIETS) for (const type of TYPES) {
+    const meals = allowedMeals(type, { diet, food: none });
+    assert.ok(meals.length >= 3, `${diet} ${type} ${meals.length}`);
+    for (const m of meals) assert.ok(!partsOf(m.dishes.map(([d]) => d)).some((p) => bad[diet](ing[p])), `${diet} ${m.id}`);
+  }
+});
+
+test("no allergen is ever offered: in meals, similar meals or dish swaps", () => {
+  for (const diet of DIETS) for (const a of Object.keys(ALLERGENS) as Allergen[]) {
+    const who = { diet, food: { ...none, allergies: [a] } };
+    const safe = (ids: string[]) => assert.ok(!partsOf(ids).some((p) => ing[p].allergens.includes(a)), `${diet} ${a} ${ids}`);
+    for (const type of TYPES) for (let seed = 0; seed < 70; seed++) {
+      const m = pickMeal(type, who, 500, seed);
+      if (!m) continue;
+      safe(m.portions.map((p) => p.dish));
+      if (seed < 3) for (const s of similarMeals(type, who, 500, m)) { safe(s.portions.map((p) => p.dish)); assert.ok(!s.allergens.includes(a)); }
+    }
+    for (const d of Object.keys(DISHES)) for (const s of dishSwaps(d, who)) safe([s]);
+  }
+});
+
+test("a saved swap stops being used once it is unsafe", () => {
+  const meal = { meal: "palak_paneer-roti" };
+  const veg = { diet: "vegetarian" as const, food: none };
+  assert.equal(pickMeal("lunch", veg, 600, 0, meal)?.id, "palak_paneer-roti");
+  assert.notEqual(pickMeal("lunch", { ...veg, food: { ...none, allergies: ["milk"] } }, 600, 0, meal)?.id, "palak_paneer-roti");
+  assert.notEqual(pickMeal("lunch", veg, 600, 0, { ...meal, parts: { 0: "chicken_curry" } })?.portions[0].dish, "chicken_curry");
+  assert.equal(pickMeal("lunch", veg, 600, 0, { ...meal, parts: { 0: "palak_tofu" } })?.portions[0].dish, "palak_tofu");
+});
+
+test("own words, in English or Hindi, remove matching foods", () => {
+  assert.deepEqual(matchIngredients("Aloo"), ["potato"]);
+  assert.deepEqual(matchIngredients("peanuts"), ["peanut"]);
+  assert.deepEqual(matchIngredients("dragonfruit"), []);
+  assert.equal(dishAllowed("poha", { diet: "omnivore", food: { ...none, avoid: ["moongphali"] } }), false);
+  assert.equal(dishAllowed("poha", { diet: "omnivore", food: { ...none, unavailable: ["peas"] } }), false);
+});
+
+test("portions land near the goal and calories come from ingredients", () => {
+  for (const type of TYPES) for (const kcal of [1500, 2000, 2600]) for (const m of allowedMeals(type, { diet: "omnivore", food: none })) {
+    const p = sizeMeal(m, kcal * MEAL_SHARE[type]);
+    assert.ok(p.kcal > 0 && p.kcal < kcal * MEAL_SHARE[type] * 1.6 + 60, `${m.id} ${p.kcal}`);
+  }
+  const two = sizeMeal(MEALS.find((m) => m.id === "boiled_egg")!, 140);
+  assert.equal(two.portions[0].food.qty, "2 eggs"); assert.equal(two.kcal, 140);
+});
+
+test("food answers are checked", () => {
+  assert.deepEqual(parseFoodPrefs(none), none);
+  for (const x of [{ ...none, allergies: ["dust"] }, { ...none, avoid: [""] }, { allergies: [] }, { ...none, regions: ["Q"] }, null]) assert.equal(parseFoodPrefs(x), null);
+});

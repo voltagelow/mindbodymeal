@@ -1,9 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Anything not matched below is denied.
+    // Everyone's AI use per day. Only grows together with the caller's own count.
+    match /aiUsage/{day} {
+      allow create, update: if request.auth != null
+        && day == string(int(request.time.toMillis() / 86400000))
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+        && request.resource.data.count <= 300
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day)).data.count
+          == (exists(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day))
+            ? get(/databases/$(database)/documents/users/$(request.auth.uid)/aiUsage/$(day)).data.count : 0) + 1;
+    }
+
     match /users/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isTimestampMs(value) {
+        return value is int && value >= 0;
       }
 
       allow get, delete: if isOwner();
@@ -12,6 +29,69 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['profile', 'updatedAt'])
         && request.resource.data.profile is map
         && request.resource.data.updatedAt is timestamp;
+
+      // Can only go up by one, for today, to the daily limit. Never reset or deleted.
+      match /aiUsage/{day} {
+        allow create, update: if isOwner()
+          && day == string(int(request.time.toMillis() / 86400000))
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+          && request.resource.data.count <= 30;
+      }
+
+      match /entries/{entryId} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && entryId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasOnly(['day', 'time', 'meal', 'text', 'items', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['day', 'time', 'meal', 'text', 'items', 'updatedAt'])
+          && request.resource.data.day is string
+          && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && isTimestampMs(request.resource.data.time)
+          && request.resource.data.meal in ['breakfast', 'lunch', 'snack', 'dinner']
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.items is list
+          && request.resource.data.items.size() >= 1
+          && request.resource.data.items.size() <= 50
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      match /water/{day} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['glasses', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['glasses', 'updatedAt'])
+          && request.resource.data.glasses is int
+          && request.resource.data.glasses >= 0
+          && request.resource.data.glasses <= 100
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // What the client did on a day. Only the client can change it.
+      match /days/{day} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['checks', 'activities', 'swaps', 'weightKg', 'mood', 'sleepHours', 'note', 'updatedAt'])
+          && request.resource.data.get('checks', {}) is map
+          && request.resource.data.get('checks', {}).size() <= 60
+          && request.resource.data.get('activities', {}) is map
+          && request.resource.data.get('activities', {}).size() <= 30
+          && request.resource.data.get('swaps', {}) is map
+          && request.resource.data.get('swaps', {}).keys().hasOnly(['breakfast', 'lunch', 'snack', 'dinner'])
+          && request.resource.data.get('weightKg', 60) is number
+          && request.resource.data.get('weightKg', 60) >= 30
+          && request.resource.data.get('weightKg', 60) <= 350
+          && request.resource.data.get('mood', 1) in [1, 2, 3, 4, 5]
+          && request.resource.data.get('sleepHours', 0) is number
+          && request.resource.data.get('sleepHours', 0) >= 0
+          && request.resource.data.get('sleepHours', 0) <= 24
+          && request.resource.data.get('note', '') is string
+          && request.resource.data.get('note', '').size() <= 500
+          && request.resource.data.updatedAt == request.time;
+      }
     }
   }
 }

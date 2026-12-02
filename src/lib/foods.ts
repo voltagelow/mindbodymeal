@@ -1,4 +1,5 @@
 import type { Macros } from "./types";
+import { DISHES, dishFood } from "./meals.ts";
 
 /** Per-unit macros for common foods. `unit` is the default serving the numbers describe. */
 export interface Food extends Macros { keys: string[]; unit: string; grams?: number; }
@@ -8,6 +9,7 @@ const f = (keys: string[], unit: string, kcal: number, protein: number, carbs: n
 
 export const FOODS: Food[] = [
   f(["egg", "eggs", "boiled egg", "fried egg"], "1 egg", 72, 6.3, 0.4, 4.8, 50),
+  f(["egg white", "egg whites"], "1 egg white", 17, 3.6, 0.2, 0.1, 33),
   f(["toast", "bread", "slice of bread", "slices of bread"], "1 slice", 80, 3, 14, 1, 30),
   f(["butter"], "1 tbsp", 102, 0.1, 0, 11.5, 14),
   f(["peanut butter"], "1 tbsp", 95, 3.5, 3.5, 8, 16),
@@ -17,11 +19,10 @@ export const FOODS: Food[] = [
   f(["orange", "oranges"], "1 medium", 62, 1.2, 15, 0.2, 131),
   f(["berries", "blueberries", "strawberries"], "1 cup", 70, 1, 17, 0.4, 148),
   f(["milk"], "1 cup", 122, 8, 12, 4.8, 244),
-  f(["greek yogurt", "yogurt", "yoghurt", "curd", "dahi"], "1 cup", 150, 20, 8, 4, 227),
+  f(["greek yogurt"], "1 cup", 150, 20, 8, 4, 227),
   f(["coffee", "black coffee"], "1 cup", 2, 0.3, 0, 0, 240),
   f(["latte", "cappuccino"], "1 cup", 130, 7, 11, 5, 240),
   f(["tea", "chai"], "1 cup", 60, 2, 9, 2, 240),
-  f(["rice", "white rice"], "1 cup", 205, 4.3, 45, 0.4, 158),
   f(["brown rice"], "1 cup", 216, 5, 45, 1.8, 195),
   f(["chicken breast", "chicken", "grilled chicken"], "100 g", 165, 31, 0, 3.6, 100),
   f(["salmon"], "100 g", 208, 20, 0, 13, 100),
@@ -29,14 +30,7 @@ export const FOODS: Food[] = [
   f(["beef", "steak"], "100 g", 250, 26, 0, 15, 100),
   f(["tofu"], "100 g", 144, 15.6, 3.5, 8.7, 100),
   f(["paneer"], "100 g", 296, 20, 3.5, 22, 100),
-  f(["lentils", "dal", "daal"], "1 cup", 230, 18, 40, 0.8, 198),
-  f(["chickpeas", "chole", "chana"], "1 cup", 269, 14.5, 45, 4.2, 164),
-  f(["beans", "black beans", "kidney beans", "rajma"], "1 cup", 227, 15, 41, 0.9, 172),
-  f(["roti", "chapati", "chapatis", "rotis"], "1 piece", 120, 3, 18, 3.7, 40),
-  f(["paratha"], "1 piece", 260, 5, 32, 12, 80),
   f(["naan"], "1 piece", 262, 9, 45, 5, 90),
-  f(["idli", "idlis"], "1 piece", 58, 2, 12, 0.4, 39),
-  f(["dosa"], "1 piece", 168, 4, 29, 3.7, 86),
   f(["pasta", "spaghetti"], "1 cup cooked", 220, 8, 43, 1.3, 140),
   f(["pizza", "slice of pizza", "slices of pizza"], "1 slice", 285, 12, 36, 10, 107),
   f(["burger", "hamburger"], "1 burger", 354, 17, 29, 17, 150),
@@ -66,11 +60,32 @@ export const FOODS: Food[] = [
   f(["burrito"], "1 burrito", 600, 25, 70, 22),
   f(["tortilla", "wrap"], "1 piece", 140, 4, 24, 3.5, 45),
   f(["hummus"], "2 tbsp", 70, 2, 4, 5, 30),
-  f(["poha"], "1 plate", 250, 5, 45, 6),
-  f(["upma"], "1 plate", 260, 6, 40, 8),
   f(["biryani"], "1 plate", 500, 20, 60, 18),
   f(["samosa", "samosas"], "1 piece", 262, 4, 24, 17),
 ];
+
+/** Indian dishes share the meal list's recipes, so logging and plans agree. */
+const NAMES: Record<string, string[]> = {
+  roti: ["roti", "wheat roti"], rice: ["rice", "white rice", "chawal"], dal: ["dal", "lentils", "toor dal", "dal tadka", "arhar dal"], rajma: ["rajma", "kidney beans"], chole: ["chole", "chickpeas", "chana masala"],
+  kala_chana: ["kala chana", "chana"], curd: ["curd"], poha: ["poha"], upma: ["upma"], dosa: ["dosa", "plain dosa"], paratha: ["paratha", "plain paratha"], aloo_paratha: ["aloo paratha", "potato paratha"], methi_thepla: ["thepla", "methi thepla"],
+  besan_chilla: ["chilla", "besan chilla"], moong_chilla: ["moong chilla", "moong dal chilla"], khichdi: ["khichdi", "dal khichdi"], veg_pulao: ["pulao", "veg pulao"], raita: ["raita"], bhindi: ["bhindi"], lauki: ["lauki"], pumpkin: ["kaddu"], beans_poriyal: ["beans", "beans sabzi"],
+  baingan: ["baingan", "baingan bharta"], chicken_curry: ["chicken curry", "chicken gravy"], fish_curry: ["fish curry", "machli"], egg_curry: ["egg curry", "anda curry"], egg_bhurji: ["egg bhurji", "anda bhurji"], omelette: ["omelette", "omelet"], keema: ["keema"],
+  daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya chunks", "soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"],
+};
+for (const [id, d] of Object.entries(DISHES)) {
+  const { kcal, protein, carbs, fat } = dishFood(id, 1);
+  const grams = ["roti", "rice", "dal", "curd"].includes(id) ? { roti: 40, rice: 130, dal: 150, curd: 150 }[id] : undefined;
+  const taken = new Set(FOODS.flatMap((x) => x.keys));
+  const keys = [...new Set([...(NAMES[id] ?? []), d.name.toLowerCase()])].filter((k) => !taken.has(k));
+  if (keys.length) FOODS.push(f(keys, `1 ${d.unit}`, kcal, protein, carbs, fat, grams));
+}
+// One stuffed paratha: 45 g flour, 6 g oil, and the filling.
+FOODS.push(
+  f(["paneer paratha"], "1 piece", 320, 12.3, 31, 16, 120), f(["gobi paratha"], "1 piece", 220, 6, 33, 7, 120), f(["mooli paratha"], "1 piece", 215, 5.200, 32, 7, 120),
+  f(["onion paratha", "pyaz paratha"], "1 piece", 225, 5.400, 35, 7, 115), f(["dal paratha"], "1 piece", 270, 9, 41, 8, 110), f(["egg paratha", "anda paratha"], "1 piece", 290, 11.500, 30, 13, 120), f(["methi paratha"], "1 piece", 215, 5.800, 31, 7, 95),
+  f(["masala dosa"], "1 piece", 250, 5, 40, 8), f(["puri", "poori"], "1 piece", 115, 2, 13, 6, 25), f(["bhatura"], "1 piece", 290, 6, 38, 13, 90), f(["pav"], "1 piece", 120, 4, 23, 1.5, 40), f(["vada pav"], "1 piece", 300, 7, 42, 12),
+  f(["pav bhaji"], "1 plate", 420, 11, 62, 15), f(["paneer butter masala", "paneer makhani", "shahi paneer"], "1 katori", 330, 12, 10, 27), f(["dal makhani"], "1 katori", 240, 9, 23, 12), f(["butter chicken"], "1 katori", 300, 20, 8, 21), f(["lassi", "sweet lassi"], "1 glass", 180, 6, 26, 6), f(["vada", "medu vada"], "1 piece", 135, 4, 13, 7.5), f(["pakora", "pakoda", "bhajiya"], "1 piece", 60, 1.500, 5, 3.800), f(["jalebi"], "1 piece", 150, 1, 25, 5.500), f(["gulab jamun"], "1 piece", 150, 2, 23, 6),
+);
 
 const BY_KEY = new Map<string, Food>();
 for (const food of FOODS) for (const k of food.keys) BY_KEY.set(k, food);

@@ -1,73 +1,91 @@
 "use client";
 import Link from "next/link";
-import { useStore } from "@/lib/store";
-import { targets } from "@/lib/nutrition";
-import { dailyPlan } from "@/lib/plan";
-import { Card } from "@/components/ui";
-import { SUPPLEMENT_TIMING_LABELS } from "@/lib/supplements";
+import { useState } from "react";
+import { actions, useStore } from "@/lib/store";
+import { getFirebaseAuth } from "@/lib/firebase";
+import { saveAccountProfile } from "@/lib/profileCloud";
+import { dayKey, targets } from "@/lib/nutrition";
+import { EMPTY_DAY } from "@/lib/dayData";
+import { planAccess, suggestedPlan, type PlanItem } from "@/lib/dayPlan";
+import { ALLERGENS } from "@/lib/foodPrefs";
+import type { IngredientId } from "@/lib/meals";
+import type { MealSwap as Swap, MealType, Profile } from "@/lib/types";
+import { Btn, Card, GhostBtn } from "@/components/ui";
+import { FoodPrompt } from "@/components/FoodPrompt";
+import { MealSwap } from "@/components/MealSwap";
+import { PlanTag } from "@/components/PlanTag";
+
+const MARKED = { done: "Done", changed: "Changed", skipped: "Skipped" };
+const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 
 export default function Plan() {
-  const { profile } = useStore();
+  const { profile, days } = useStore();
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState("");
   if (!profile) return null;
+  const day = dayKey();
+  const record = days[day] ?? EMPTY_DAY;
   const t = targets(profile);
-  const { meals, workout } = dailyPlan(profile.diet, profile.goal, t);
+  const plan = suggestedPlan(profile, day, record);
+  const { canChange } = planAccess(plan.source);
+  const total = plan.items.reduce((n, i) => n + (i.kcal ?? 0), 0);
+  const missing = profile.food ? MEALS.filter((m) => !plan.items.some((i) => i.meal === m)) : [];
+
+  // A finished meal keeps showing what was eaten, even if the food answers change later.
+  const done = (i: PlanItem) => (i.meal && record.checks[i.id]?.status === "done" ? record.checks[i.id].title : null);
+
+  function swap(item: PlanItem, value: Swap) {
+    setError("");
+    if (record.checks[item.id]) { setOpen(null); return setError("This meal is already marked in Today. Undo it there to change it."); }
+    try {
+      actions.patchDay({ swaps: { [item.meal!]: value } }, day);
+      setOpen(null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save the swap."); }
+  }
+  async function notAvailable(ingredient: IngredientId) {
+    if (!profile?.food) return;
+    if (profile.food.unavailable.length >= 60) throw new Error("Your unavailable list is full. Remove some in Profile.");
+    const next: Profile = { ...profile, food: { ...profile.food, unavailable: [...new Set([...profile.food.unavailable, ingredient])] } };
+    const user = getFirebaseAuth()?.currentUser;
+    if (user) await saveAccountProfile(user.uid, next);
+    actions.setProfile(next);
+    setOpen(null);
+  }
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-semibold">Today&apos;s plan</h1>
-        <p className="text-sm text-muted">Built for your goal ({profile.goal}) and diet ({profile.diet}) · {t.kcal} kcal · {t.protein} g protein</p>
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold">My Plan</h1>
+        <PlanTag source={plan.source} />
+        {total > 0 && <p className="text-sm text-muted">Meals ≈ {total.toLocaleString()} kcal · your target is {t.kcal.toLocaleString()} kcal</p>}
       </header>
-
-      <section className="grid gap-3 sm:grid-cols-2">
-        {meals.map((m) => (
-          <Card key={m.type}>
-            <div className="text-xs font-medium uppercase tracking-wide text-brand-600">{m.type}</div>
-            <h2 className="mt-1 font-semibold">{m.name}</h2>
-            <p className="mt-1 text-sm text-muted">{m.desc}</p>
-            <div className="mt-3 flex items-center justify-between text-sm">
-              <span className="tabular-nums">≈ {m.kcal} kcal · {m.protein} g protein</span>
-              <Link href={`/app/log?meal=${m.type}`} className="font-medium text-brand-600">Log</Link>
-            </div>
-          </Card>
+      {!profile.food && <FoodPrompt />}
+      {error && <p role="alert" className="text-sm text-protein">{error}</p>}
+      {missing.length > 0 && <Card className="!p-4 text-sm">Nothing in our list fits your answers for {missing.join(", ")}. Add your own meal in Today.</Card>}
+      <ol className="space-y-3">
+        {plan.items.map((i) => (
+          <li key={i.id}>
+            <Card className="!p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wide text-brand-600">{i.when}</p>
+                  <h2 className="mt-1 font-semibold">{done(i) ?? i.title}</h2>
+                </div>
+                {i.planned && canChange && !record.checks[i.id] && open !== i.id && <GhostBtn aria-label={`Swap ${i.when}`} onClick={() => setOpen(i.id)}>Swap</GhostBtn>}
+                {i.planned && record.checks[i.id] && <span className="shrink-0 rounded-full border border-line px-3 py-1 text-xs text-muted">{MARKED[record.checks[i.id].status]} · Locked</span>}
+              </div>
+              {done(i) !== null && done(i) !== i.title.slice(0, 120) ? null : i.planned
+                ? <ul className="mt-2 text-sm text-muted">{i.planned.portions.map((p) => <li key={p.dish}>{p.food.name}: {p.food.qty}</li>)}</ul>
+                : i.detail && <p className="mt-1 text-sm text-muted">{i.detail}</p>}
+              {i.planned && (done(i) === null || done(i) === i.title.slice(0, 120)) && <p className="mt-2 text-sm tabular-nums">≈ {i.kcal} kcal · {i.protein} g protein</p>}
+              {i.planned && (done(i) === null || done(i) === i.title.slice(0, 120)) && i.planned.allergens.length > 0 && <p className="text-xs text-muted">Contains {i.planned.allergens.map((a) => ALLERGENS[a].toLowerCase()).join(", ")}</p>}
+              {open === i.id && canChange && !record.checks[i.id] && profile.food && <MealSwap item={i} who={{ diet: profile.diet, food: profile.food }} saved={record.swaps?.[i.meal!]} onSwap={(v) => swap(i, v)} onMissing={notAvailable} onClose={() => setOpen(null)} />}
+            </Card>
+          </li>
         ))}
-      </section>
-
-      <Card>
-        <div className="text-xs font-medium uppercase tracking-wide text-brand-600">Workout</div>
-        <h2 className="mt-1 font-semibold">{workout.title}</h2>
-        <ul className="mt-3 space-y-2">
-          {workout.items.map((w) => (
-            <li key={w} className="flex gap-3 text-sm"><span className="text-brand-600">✓</span>{w}</li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs text-muted">Warm up for 5 minutes first. Skip anything that hurts and talk to a professional if you have an injury.</p>
-      </Card>
-
-      {(profile.workHours || profile.supplements?.length) && (
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold">Your routine</h2>
-            <Link href="/app/profile/supplements" className="text-sm font-medium text-brand-600">
-              {profile.supplements?.length ? "Edit supplements" : "Add supplements"}
-            </Link>
-          </div>
-          {profile.workHours && <p className="mt-2 text-sm text-muted">Usual work hours: {profile.workHours.start}–{profile.workHours.end}</p>}
-          {profile.supplements?.length ? (
-            <ul className="mt-3 space-y-2 text-sm">
-              {profile.supplements.map((supplement, index) => (
-                <li key={`${supplement.name}-${index}`} className="flex justify-between gap-3">
-                  <span>{supplement.name}</span>
-                  <span className="text-muted">{SUPPLEMENT_TIMING_LABELS[supplement.timing]}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p className="mt-3 text-xs text-muted">These are the preferences you entered, not supplement or medical recommendations.</p>
-        </Card>
-      )}
-
-      <p className="text-center text-xs text-muted">A new plan every day. Want a swap? Ask the coach.</p>
+      </ol>
+      <Link href="/app"><Btn className="w-full">Go to Today</Btn></Link>
+      <p className="text-xs text-muted">Beta: meals, calories and allergy labels haven&apos;t been checked by a dietitian yet. Check labels if you have an allergy. Not medical advice. Skip any exercise that hurts.</p>
     </div>
   );
 }

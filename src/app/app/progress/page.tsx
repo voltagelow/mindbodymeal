@@ -1,18 +1,21 @@
 "use client";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
+import { withSupplements } from "@/lib/dayData";
 import { demoState } from "@/lib/demo";
+import { BodyProgress, PlanProgress } from "@/components/PlanProgress";
 import { Card, GhostBtn } from "@/components/ui";
 
 export default function Progress() {
-  const { profile, logs, water } = useStore();
+  const { profile, logs, water, days: dayRecords, sync } = useStore();
+  const onAccount = sync.status !== "off";
   if (!profile) return null;
   const t = targets(profile);
 
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (13 - i));
     const k = dayKey(d);
-    return { k, d, ...sum(logs[k] ?? []), water: water[k] ?? 0, logged: !!logs[k]?.length };
+    return { k, d, ...withSupplements(sum(logs[k] ?? []), dayRecords[k]), water: water[k] ?? 0, logged: !!logs[k]?.length };
   });
   const week = days.slice(7).filter((d) => d.logged);
   const avg = (f: (d: (typeof days)[number]) => number) => (week.length ? Math.round(week.reduce((a, d) => a + f(d), 0) / week.length) : 0);
@@ -33,6 +36,9 @@ export default function Progress() {
           </Card>
         ))}
       </div>
+
+      <PlanProgress profile={profile} records={dayRecords} dayKeys={days.map((d) => d.k)} today={dayKey()} />
+      <BodyProgress records={dayRecords} dayKeys={days.map((d) => d.k)} />
 
       <Card>
         <div className="flex items-center justify-between">
@@ -92,15 +98,15 @@ export default function Progress() {
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">Your data</h2>
-          <p className="text-sm text-muted">Everything is stored only in this browser.</p>
+          <p className="text-sm text-muted">{onAccount ? "Saved to your account. Export covers the last 90 days." : "Everything is stored only in this browser."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <GhostBtn onClick={() => {
-            const blob = new Blob([JSON.stringify({ profile, logs, water }, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify({ profile, logs, water, days: dayRecords }, null, 2)], { type: "application/json" });
             const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mindbodymeal-data.json"; a.click();
           }}>Export</GhostBtn>
-          <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>
-          <GhostBtn onClick={() => confirm("Delete all data and start over?") && actions.reset()} className="hover:!border-protein">Reset</GhostBtn>
+          {!onAccount && <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>}
+          {!onAccount && <GhostBtn onClick={() => confirm("Delete all data and start over?") && actions.reset()} className="hover:!border-protein">Reset</GhostBtn>}
         </div>
       </Card>
     </div>

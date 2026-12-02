@@ -1,14 +1,31 @@
 export type Goal = "lose" | "maintain" | "gain";
-export type Diet = "omnivore" | "vegetarian" | "vegan" | "pescatarian";
+export type Diet = "omnivore" | "vegetarian" | "eggetarian" | "vegan" | "pescatarian" | "jain";
 export type Activity = "sedentary" | "light" | "moderate" | "active";
 export type AvatarId = "woman" | "man" | "person" | "fox" | "cat" | "panda" | "sun" | "leaf" | "moon" | "mountain" | "wave";
 export type Gender = "woman" | "man" | "nonbinary" | "prefer-not-to-say";
-export type SupplementTiming = "morning" | "with-meal" | "before-workout" | "evening" | "unsure";
+export type SupplementTiming = "morning" | "empty-stomach" | "with-meal" | "afternoon" | "before-workout" | "evening" | "bedtime" | "unsure";
 
 export interface Supplement {
   name: string;
   timing: SupplementTiming;
+  /** Every time of day it is taken; the first equals `timing`. */
+  timings?: SupplementTiming[];
+  url?: string;
+  dose?: { count: number; unit: string };
+  /** Amount in one unit, copied from the label. */
+  strength?: { amount: number; unit: string };
+  /** Protein and calories in one unit, copied from the label. */
+  proteinG?: number;
+  kcal?: number;
+  directions?: string;
+  /** Filled from a product page and not yet checked by the person. */
+  unchecked?: boolean;
+  paused?: boolean;
 }
+
+export interface FoodPrefs { allergies: string[]; avoid: string[]; regions: string[]; unavailable: string[] }
+/** A chosen meal, with any dishes replaced by position. */
+export interface MealSwap { meal: string; parts?: Record<string, string> }
 
 export interface Profile {
   name: string;
@@ -24,6 +41,8 @@ export interface Profile {
   targetOverrides?: Partial<Macros>;
   workHours?: { start: string; end: string };
   supplements?: Supplement[];
+  /** Missing until the food questions are answered; no meals are suggested before that. */
+  food?: FoodPrefs;
 }
 
 export interface Macros {
@@ -48,8 +67,33 @@ export interface Entry {
   items: FoodItem[];
 }
 
+/** What the client did about one planned item. The title is kept so history survives plan changes. */
+export interface Check {
+  status: "done" | "changed" | "skipped";
+  title: string;
+  at: number;
+  note?: string;
+  /** Counted towards the day when a protein supplement is done. */
+  protein?: number;
+  kcal?: number;
+}
+
+/** kcal is the estimated energy burned, which the client can correct. */
+export interface LoggedActivity { name: string; minutes: number; at: number; kcal?: number }
+
+export interface DayRecord {
+  checks: Record<string, Check>;
+  activities: Record<string, LoggedActivity>;
+  swaps?: Partial<Record<MealType, MealSwap>>;
+  weightKg?: number;
+  mood?: number;
+  sleepHours?: number;
+  note?: string;
+}
+
 export interface AppState {
   profile: Profile | null;
   logs: Record<string, Entry[]>;
   water: Record<string, number>;
+  days: Record<string, DayRecord>;
 }

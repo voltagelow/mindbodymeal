@@ -1,110 +1,119 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
+import { burned } from "@/lib/activity";
+import { EMPTY_DAY, MOODS, withSupplements } from "@/lib/dayData";
+import { planItemOf, todayItems } from "@/lib/dayPlan";
+import { Icon } from "@/components/Icon";
 import { Card, MacroBar, Ring } from "@/components/ui";
+import { DayPicker, dayFromUrl, dayLabel } from "@/components/DayPicker";
+import { FoodPrompt } from "@/components/FoodPrompt";
+import { PlanChecklist } from "@/components/PlanChecklist";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
-import type { MealType } from "@/lib/types";
 
-const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 const WATER_GOAL = 8;
 
-export default function Today() {
-  const { profile, logs, water } = useStore();
+export default function TodayPage() {
+  return <Suspense><TodayForUrl /></Suspense>;
+}
+
+function TodayForUrl() {
+  const day = dayFromUrl(useSearchParams());
+  return <Today key={day} initialDay={day} />;
+}
+
+function Today({ initialDay }: { initialDay: string }) {
+  const { profile, logs, water, days } = useStore();
+  const [day, setDay] = useState(initialDay);
   if (!profile) return null;
   const t = targets(profile);
-  const entries = logs[dayKey()] ?? [];
-  const eaten = sum(entries);
+  const entries = logs[day] ?? [];
+  const record = days[day] ?? EMPTY_DAY;
+  const eaten = withSupplements(sum(entries), record);
+  const burn = burned(record);
   const left = t.kcal - eaten.kcal;
-  const glasses = water[dayKey()] ?? 0;
+  const glasses = water[day] ?? 0;
   const s = streak(logs);
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const hasBody = record.weightKg !== undefined || record.mood !== undefined || record.sleepHours !== undefined || record.note;
+
+  function removeEntry(id: string) {
+    const item = planItemOf(id, day);
+    actions.removeEntry(id, day);
+    if (item) actions.patchDay({ checks: { [item]: null } }, day);
+  }
 
   return (
     <div className="space-y-5">
-      <header className="flex items-end justify-between">
-        <div>
-          <p className="text-sm text-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-          <div className="mt-1 flex items-center gap-3">
-            <ProfileAvatar avatarId={profile.avatarId} />
-            <h1 className="text-2xl font-semibold">{greet}, {profile.name}</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <ProfileAvatar avatarId={profile.avatarId} />
+          <div>
+            <h1 className="text-2xl font-semibold">{day === dayKey() ? `Hi, ${profile.name}` : dayLabel(day)}</h1>
+            {s > 0 && <p className="text-sm text-muted">🔥 {s}-day streak</p>}
           </div>
         </div>
-        {s > 0 && <span className="rounded-full bg-card px-3 py-1 text-sm ring-1 ring-line">🔥 {s}-day streak</span>}
+        <DayPicker day={day} onChange={setDay} />
       </header>
 
-      <Card className="flex flex-col items-center gap-6 sm:flex-row">
-        <Ring value={eaten.kcal} max={t.kcal} label={Math.abs(left).toLocaleString()} sub={left >= 0 ? "kcal left" : "kcal over"} />
-        <div className="w-full flex-1 space-y-3">
-          <MacroBar label="Protein" value={eaten.protein} max={t.protein} color="var(--color-protein)" />
-          <MacroBar label="Carbs" value={eaten.carbs} max={t.carbs} color="var(--color-carbs)" />
-          <MacroBar label="Fat" value={eaten.fat} max={t.fat} color="var(--color-fat)" />
-          <p className="text-xs text-muted">{eaten.kcal.toLocaleString()} eaten · {t.kcal.toLocaleString()} kcal goal</p>
+      <Card className="space-y-4">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
+          <Ring value={eaten.kcal} max={t.kcal} label={Math.abs(left).toLocaleString()} sub={left >= 0 ? "kcal left" : "kcal over"} />
+          <div className="w-full flex-1 space-y-3">
+            <MacroBar label="Protein" value={eaten.protein} max={t.protein} color="var(--color-protein)" />
+            <MacroBar label="Carbs" value={eaten.carbs} max={t.carbs} color="var(--color-carbs)" />
+            <MacroBar label="Fat" value={eaten.fat} max={t.fat} color="var(--color-fat)" />
+          </div>
         </div>
       </Card>
 
-      <Card>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href={`/app/log?day=${day}`} className="flex items-center justify-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-center font-medium text-white hover:bg-brand-700"><Icon name="mic" />Add a meal</Link>
+        <Link href={`/app/log?day=${day}&tab=activity`} className="rounded-full border border-line bg-card px-4 py-2.5 text-center font-medium hover:border-brand-400">Add activity</Link>
+      </div>
+
+      {!profile.food && <FoodPrompt />}
+
+      <PlanChecklist key={day} day={day} items={todayItems(profile, day, record)} record={record} entries={entries} onRemove={removeEntry} />
+
+      <Card className="!p-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-semibold">Water</h2>
-            <p className="text-sm text-muted">{glasses} of {WATER_GOAL} glasses</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button aria-label="Remove a glass" onClick={() => actions.addWater(-1)} className="h-9 w-9 rounded-full border border-line text-lg">−</button>
-            <button aria-label="Add a glass" onClick={() => actions.addWater(1)} className="h-9 w-9 rounded-full bg-carbs text-lg text-white">+</button>
-          </div>
+          <div><h2 className="font-semibold">Activity</h2>{burn > 0 && <p className="text-sm text-muted">{burn.toLocaleString()} kcal burned (estimate)</p>}</div>
+          <Link href={`/app/log?day=${day}&tab=activity`} className="text-sm font-medium text-brand-600">Add</Link>
         </div>
-        <div className="mt-4 flex gap-1.5">
-          {Array.from({ length: WATER_GOAL }, (_, i) => (
-            <div key={i} className={`h-8 flex-1 rounded-md ${i < glasses ? "bg-carbs" : "bg-line"}`} />
+        <ul className="divide-y divide-line">
+          {Object.entries(record.activities).map(([id, a]) => (
+            <li key={id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <div><p>{a.name}</p><p className="text-xs text-muted">{a.minutes} min{a.kcal ? ` · ${a.kcal} kcal` : ""}</p></div>
+              <button onClick={() => actions.patchDay({ activities: { [id]: null } }, day)} aria-label={`Delete ${a.name}`} className="text-xs text-muted hover:text-protein">Delete</button>
+            </li>
           ))}
+        </ul>
+      </Card>
+
+      <Card className="!p-4">
+        <div className="flex items-center justify-between">
+          <div><h2 className="font-semibold">Water</h2><p className="text-sm text-muted">{glasses} of {WATER_GOAL} glasses</p></div>
+          <div className="flex items-center gap-2">
+            <button aria-label="Remove a glass" onClick={() => actions.addWater(-1, day)} className="h-9 w-9 rounded-full border border-line text-lg">−</button>
+            <button aria-label="Add a glass" onClick={() => actions.addWater(1, day)} className="h-9 w-9 rounded-full bg-carbs text-lg text-white">+</button>
+          </div>
         </div>
       </Card>
 
-      {!profile.supplements?.length && (
-        <Card>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="font-semibold">Supplements (optional)</h2>
-              <p className="mt-1 text-sm text-muted">Add your current stack whenever you’re ready.</p>
-            </div>
-            <Link href="/app/profile/supplements" className="shrink-0 text-sm font-medium text-brand-600">Add stack</Link>
-          </div>
-        </Card>
-      )}
-
-      <section className="space-y-3">
+      <Card className="!p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Meals</h2>
-          <Link href="/app/log" className="text-sm font-medium text-brand-600">+ Log a meal</Link>
+          <h2 className="font-semibold">Body and mind</h2>
+          <Link href={`/app/log?day=${day}&tab=body`} className="text-sm font-medium text-brand-600">{hasBody ? "Edit" : "Add"}</Link>
         </div>
-        {MEALS.map((m) => {
-          const es = entries.filter((e) => e.meal === m);
-          const k = sum(es).kcal;
-          return (
-            <Card key={m} className="!p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-medium capitalize">{m}</h3>
-                <span className="text-sm tabular-nums text-muted">{k ? `${k} kcal` : "—"}</span>
-              </div>
-              {es.length === 0 ? (
-                <Link href={`/app/log?meal=${m}`} className="mt-1 block text-sm text-muted hover:text-brand-600">Nothing yet. Tap to log</Link>
-              ) : (
-                <ul className="mt-2 space-y-1.5">
-                  {es.map((e) => (
-                    <li key={e.id} className="group flex items-start justify-between gap-3 text-sm">
-                      <span>{e.items.map((i) => i.name).join(", ") || e.text}</span>
-                      <button onClick={() => actions.removeEntry(e.id)} aria-label="Delete entry"
-                        className="text-muted opacity-60 hover:text-protein group-hover:opacity-100">✕</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          );
-        })}
-      </section>
+        {hasBody && (
+          <p className="mt-2 text-sm text-muted">
+            {[record.mood && `Mood: ${MOODS[record.mood - 1]}`, record.sleepHours !== undefined && `Sleep: ${record.sleepHours} h`, record.weightKg && `Weight: ${record.weightKg} kg`, record.note].filter(Boolean).join(" · ")}
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
+import { authHeader } from "@/lib/authHeader";
 import { useSpeech } from "@/lib/useSpeech";
+import { Icon } from "@/components/Icon";
 import { Btn } from "@/components/ui";
 
 interface Msg { role: "user" | "coach"; text: string }
@@ -19,9 +21,9 @@ export default function Ask() {
     if (!question.trim() || busy || !profile) return;
     setMsgs((m) => [...m, { role: "user", text: question }]); setQ(""); setBusy(true);
     try {
-      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question }) });
       const data = await res.json();
-      setMsgs((m) => [...m, { role: "coach", text: data.answer ?? data.error ?? "Sorry, something went wrong." }]);
+      setMsgs((m) => [...m, { role: "coach", text: (data.answer ?? data.error ?? "Sorry, something went wrong.") + (data.access === "signin" ? "\n\nThis is a basic answer. Sign in to ask AI." : data.access === "limit" ? "\n\nThis is a basic answer. Today's AI limit is reached." : "") }]);
     } catch {
       setMsgs((m) => [...m, { role: "coach", text: "I couldn't reach the server. Check your connection and try again." }]);
     } finally { setBusy(false); }
@@ -31,7 +33,7 @@ export default function Ask() {
 
   return (
     <div className="flex min-h-[calc(100vh-10rem)] flex-col">
-      <h1 className="text-2xl font-semibold">Ask your coach</h1>
+      <h1 className="text-2xl font-semibold">Ask AI</h1>
       <p className="text-sm text-muted">General nutrition and fitness questions. Your profile and meal logs are not sent with your question.</p>
 
       <div className="mt-6 flex-1 space-y-3">
@@ -54,7 +56,7 @@ export default function Ask() {
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="sticky bottom-24 mt-4 flex gap-2 md:bottom-4">
         {speech.supported && (
           <button type="button" onClick={speech.listening ? speech.stop : speech.start} aria-label="Ask by voice"
-            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}>🎙️</button>
+            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}><Icon name="mic" className="mx-auto h-5 w-5" /></button>
         )}
         <input value={speech.listening ? speech.interim : q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about food or fitness…"
           className="flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />

@@ -1,36 +1,70 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { actions } from "@/lib/store";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { actions, useStore } from "@/lib/store";
+import { allergyWarnings } from "@/lib/allergyCheck";
+import { stepItem, stepOf } from "@/lib/portions";
+import { authHeader } from "@/lib/authHeader";
 import { mealForTime } from "@/lib/nutrition";
+import { planEntryId, planItemOf } from "@/lib/dayPlan";
+import { DayPicker, dayFromUrl } from "@/components/DayPicker";
+import { BodyForm, ActivityForm } from "@/components/DayForms";
 import { useSpeech } from "@/lib/useSpeech";
+import { Icon } from "@/components/Icon";
 import { Btn, Card, GhostBtn } from "@/components/ui";
 import type { FoodItem, MealType } from "@/lib/types";
 
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 const EXAMPLES = ["Two eggs, toast with butter and a coffee", "150g chicken with rice and broccoli", "Dal with 2 roti and salad", "Greek yogurt with berries"];
 
-export default function Log() {
+type Tab = "food" | "activity" | "body";
+const TITLES: Record<Tab, string> = { food: "Add a meal", activity: "Add activity", body: "Body and mind" };
+const now = () => Date.now();
+const newId = () => crypto.randomUUID();
+
+export default function LogPage() {
+  return <Suspense><LogForUrl /></Suspense>;
+}
+
+// A new address starts a fresh form.
+function LogForUrl() {
+  const query = useSearchParams().toString();
+  return <Log key={query} query={query} />;
+}
+
+function Log({ query }: { query: string }) {
+  const params = new URLSearchParams(query);
+  const param = (name: string) => params.get(name);
   const router = useRouter();
-  const [text, setText] = useState("");
-  // Pages under /app only render client-side (layout waits for the store), so window is safe here.
+  const { logs, profile } = useStore();
+  const [day, setDay] = useState(() => dayFromUrl(params));
+  const tab: Tab = (["activity", "body"] as const).find((t) => t === param("tab")) ?? "food";
+  const [editing] = useState(() => (logs[dayFromUrl(params)] ?? []).find((e) => e.id === param("edit")) ?? null);
+  const [planItem] = useState(() => { const id = param("plan"); return id && /^meal-(breakfast|lunch|snack|dinner)$/.test(id) ? id : null; });
+  const locked = !!editing || !!planItem; // an edit or a plan change belongs to its own day
+  const [text, setText] = useState(editing?.text ?? "");
   const [meal, setMeal] = useState<MealType>(() => {
-    const m = typeof window === "undefined" ? null : (new URLSearchParams(window.location.search).get("meal") as MealType | null);
+    if (editing) return editing.meal;
+    const m = param("meal") as MealType | null;
     return m && MEALS.includes(m) ? m : mealForTime();
   });
-  const [items, setItems] = useState<FoodItem[] | null>(null);
+  const [items, setItems] = useState<FoodItem[] | null>(editing?.items ?? null);
   const [source, setSource] = useState("");
+  const [notes, setNotes] = useState<string[]>([]);
+  const [open, setOpen] = useState<number | null>(null);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   async function analyze(input = text) {
     if (!input.trim()) return;
-    setBusy(true); setErr(""); setItems(null);
+    setBusy(true); setErr(""); setItems(null); setNotes([]); setOpen(null);
     try {
-      const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: input }) });
+      const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ text: input }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setItems(data.items); setSource(data.source);
+      setItems(data.items); setSource(data.source); setNotes([...(data.notes ?? []), ...(data.access === "signin" ? ["Sign in to use AI estimates."] : data.access === "limit" ? ["Today's AI limit is reached, so this is a basic estimate."] : [])]);
       if (!data.items.length) setErr("Couldn't recognise any foods. Try naming them more simply, e.g. “2 eggs and toast”.");
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");
@@ -39,36 +73,62 @@ export default function Log() {
 
   const speech = useSpeech((t) => { setText(t); analyze(t); });
   const total = items?.reduce((a, i) => a + i.kcal, 0) ?? 0;
-  const edit = (idx: number, kcal: number) =>
-    setItems((xs) => xs && xs.map((x, i) => {
-      if (i !== idx) return x;
-      const r = x.kcal ? kcal / x.kcal : 1;
-      return { ...x, kcal, protein: +(x.protein * r).toFixed(1), carbs: +(x.carbs * r).toFixed(1), fat: +(x.fat * r).toFixed(1) };
-    }));
+  const change = (idx: number, patch: Partial<FoodItem>) => setItems((xs) => xs && xs.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
+  const addRow = () => { setErr(""); setOpen(items?.length ?? 0); setItems((xs) => [...(xs ?? []), { name: "", qty: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0 }]); };
 
-  function save() {
+  const others = (logs[day] ?? []).filter((e) => e.meal === meal && e.id !== editing?.id && !(planItem && e.id === planEntryId(day, planItem)));
+  const warnings = items && profile?.food ? allergyWarnings(items, profile.food.allergies) : [];
+
+  function save(choice?: "add" | "replace") {
     if (!items?.length) return;
-    actions.addEntry({ id: crypto.randomUUID(), time: Date.now(), meal, text, items });
-    router.push("/app");
+    if (items.some((i) => !i.name.trim())) return setErr("Give each food a name, or remove it.");
+    if (!editing && others.length && !choice) return setAsking(true);
+    const id = editing?.id ?? (planItem ? planEntryId(day, planItem) : newId());
+    const source = planItem ?? planItemOf(id, day);
+    const names = items.map((i) => i.name.trim()).join(", ");
+    try {
+      actions.addEntry({ id, time: editing?.time ?? now(), meal, text: text.slice(0, 500), items }, day);
+      // Saving an edit without changing the food keeps its current mark.
+      const changed = !editing || JSON.stringify(editing.items) !== JSON.stringify(items);
+      if (choice === "replace") for (const o of others) {
+        actions.removeEntry(o.id, day);
+        const item = planItemOf(o.id, day);
+        if (item && item !== source) actions.patchDay({ checks: { [item]: { status: "changed", title: names.slice(0, 120), at: now() } } }, day);
+      }
+      if (source && changed) actions.patchDay({ checks: { [source]: { status: "changed", title: names.slice(0, 120), at: now() } } }, day);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not save this meal.");
+      return;
+    }
+    router.push(`/app?day=${day}`);
   }
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Log a meal</h1>
+      <Link href={`/app?day=${day}`} className="text-sm text-muted hover:text-fg">← Back to Today</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{editing ? "Edit meal" : planItem ? "What did you have instead?" : TITLES[tab]}</h1>
+        {!locked && <DayPicker day={day} onChange={setDay} />}
+      </div>
+
+      {tab === "activity" && !locked && <ActivityForm key={day} day={day} />}
+      {tab === "body" && !locked && <BodyForm key={day} day={day} />}
+
+      {(tab === "food" || locked) && <>
 
       <div className="flex flex-wrap gap-2">
         {MEALS.map((m) => (
-          <button key={m} onClick={() => setMeal(m)}
+          <button key={m} disabled={!!planItem} onClick={() => { setMeal(m); setAsking(false); }}
             className={`rounded-full px-4 py-1.5 text-sm capitalize ${meal === m ? "bg-brand-600 text-white" : "bg-card ring-1 ring-line"}`}>{m}</button>
         ))}
       </div>
 
-      <Card className="flex flex-col items-center py-10 text-center">
+      <Card className="flex flex-col items-center py-8 text-center">
         {speech.supported ? (
           <>
             <button onClick={speech.listening ? speech.stop : speech.start} aria-label={speech.listening ? "Stop listening" : "Start voice input"}
               className={`relative isolate flex h-24 w-24 items-center justify-center rounded-full text-4xl text-white shadow-lg transition ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600 hover:scale-105"}`}>
-              {speech.listening ? "■" : "🎙️"}
+              {speech.listening ? "■" : <Icon name="mic" className="h-10 w-10" />}
             </button>
             <p className="mt-5 min-h-6 text-muted">
               {speech.listening ? (speech.interim || "Listening… say what you ate") : "Tap and say what you ate"}
@@ -86,6 +146,8 @@ export default function Log() {
         <Btn disabled={busy || !text.trim()}>{busy ? "…" : "Analyze"}</Btn>
       </form>
 
+      {!items && !busy && <GhostBtn onClick={addRow}>Enter it by hand</GhostBtn>}
+
       {!items && !busy && (
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
@@ -100,34 +162,79 @@ export default function Log() {
       {items && items.length > 0 && (
         <Card>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Here&apos;s what I found</h2>
-            <span className="text-xs text-muted">{source === "ai" ? "AI estimate" : "Offline estimate"}</span>
+            <h2 className="font-semibold">{source ? "Check your meal" : "Your food"}</h2>
+            <span className="text-xs text-muted">{source === "ai" ? "AI estimate" : source ? "Estimate" : ""}</span>
           </div>
+          {notes.length > 0 && <ul role="status" className="mb-2 space-y-1 rounded-xl bg-bg p-3 text-sm">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           <ul className="divide-y divide-line">
-            {items.map((i, idx) => (
-              <li key={idx} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <div className="font-medium">{i.name}</div>
-                  <div className="text-xs text-muted">{i.qty} · P {i.protein}g · C {i.carbs}g · F {i.fat}g</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input type="number" aria-label={`Calories for ${i.name}`} value={i.kcal} onChange={(e) => edit(idx, Number(e.target.value))}
-                    className="w-20 rounded-lg border border-line bg-bg px-2 py-1 text-right tabular-nums" />
-                  <span className="text-xs text-muted">kcal</span>
-                  <button aria-label={`Remove ${i.name}`} onClick={() => setItems(items.filter((_, j) => j !== idx))} className="text-muted hover:text-protein">✕</button>
-                </div>
-              </li>
-            ))}
+            {items.map((i, idx) => {
+              const step = stepOf(i.qty);
+              const showAll = open === idx || !i.name.trim();
+              return (
+                <li key={idx} className="py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{i.name || "New food"}</p>
+                      <p className="text-sm text-muted">{i.kcal} kcal · {i.protein} g protein</p>
+                    </div>
+                    {step ? (
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button type="button" aria-label={`Less ${i.name}`} disabled={step.n <= step.step} onClick={() => setItems(items.map((x, k) => (k === idx ? stepItem(x, -1) : x)))} className="h-9 w-9 rounded-full border border-line text-lg disabled:opacity-30">−</button>
+                        <span className="min-w-20 text-center text-sm">{i.qty}</span>
+                        <button type="button" aria-label={`More ${i.name}`} onClick={() => setItems(items.map((x, k) => (k === idx ? stepItem(x, 1) : x)))} className="h-9 w-9 rounded-full border border-line text-lg">+</button>
+                      </div>
+                    ) : <span className="shrink-0 text-sm">{i.qty}</span>}
+                  </div>
+                  <div className="mt-2 flex gap-4 text-sm">
+                    <button type="button" aria-label={`Edit ${i.name}`} aria-expanded={showAll} onClick={() => setOpen(open === idx ? null : idx)} className="text-brand-600">{showAll ? "Hide details" : "Edit"}</button>
+                    <button type="button" aria-label={`Remove ${i.name || "food"}`} onClick={() => { setItems(items.filter((_, k) => k !== idx)); setOpen(null); }} className="text-muted hover:text-protein">Remove</button>
+                  </div>
+                  {showAll && (
+                    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-bg p-3">
+                      {([["name", "Food name"], ["qty", "Amount"]] as const).map(([k, label]) => (
+                        <label key={k} className="text-xs text-muted">{label}
+                          <input aria-label={label} maxLength={200} value={i[k]} onFocus={() => setOpen(idx)} onChange={(e) => change(idx, { [k]: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg" />
+                        </label>
+                      ))}
+                      {([["kcal", "Calories"], ["protein", "Protein (g)"], ["carbs", "Carbs (g)"], ["fat", "Fat (g)"]] as const).map(([k, label]) => (
+                        <label key={k} className="text-xs text-muted">{label}
+                          <input type="number" min="0" step="any" value={i[k] || ""} placeholder="0" onChange={(e) => change(idx, { [k]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg tabular-nums" />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          <div className="mt-4 flex items-center justify-between">
-            <span className="font-semibold tabular-nums">{total} kcal</span>
-            <div className="flex gap-2">
-              <GhostBtn onClick={() => { setItems(null); setText(""); }}>Discard</GhostBtn>
-              <Btn onClick={save}>Add to {meal}</Btn>
+          <button type="button" onClick={addRow} className="text-sm font-medium text-brand-600">+ Add another food</button>
+          {warnings.length > 0 && (
+            <div role="alert" className="mt-4 rounded-xl border border-protein p-3 text-sm">
+              <p className="font-medium">Allergy warning</p>
+              {warnings.map((w) => <p key={w}>{w}</p>)}
+              <p className="mt-1 text-xs text-muted">We can&apos;t catch everything. Always check the label.</p>
             </div>
-          </div>
+          )}
+          {asking && (
+            <div role="alert" className="mt-4 rounded-xl bg-bg p-3 text-sm">
+              <p>You already have {others.map((o) => o.items.map((i) => i.name).join(", ")).join("; ")} for {meal}. Add to it or replace it?</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Btn type="button" onClick={() => save("add")}>Add to it</Btn>
+                <GhostBtn type="button" onClick={() => save("replace")}>Replace it</GhostBtn>
+                <GhostBtn type="button" onClick={() => setAsking(false)}>Cancel</GhostBtn>
+              </div>
+            </div>
+          )}
+          {!asking && <div className="mt-4 flex items-center justify-between">
+            <span className="text-lg font-semibold tabular-nums">Total {total} kcal</span>
+            <div className="flex gap-2">
+              <GhostBtn onClick={() => { if (locked) router.push(`/app?day=${day}`); else { setItems(null); setText(""); setNotes([]); setOpen(null); } }}>Discard</GhostBtn>
+              <Btn onClick={() => save()}>{editing ? "Save changes" : `Add to ${meal}`}</Btn>
+            </div>
+          </div>}
         </Card>
       )}
+      </>}
     </div>
   );
 }

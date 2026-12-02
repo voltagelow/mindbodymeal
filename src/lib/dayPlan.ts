@@ -1,0 +1,105 @@
+import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } from "./types";
+import { targets } from "./nutrition.ts";
+import { MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
+import { dailyWorkout, daySeed } from "./plan.ts";
+import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
+
+export interface PlanItem {
+  id: string;
+  kind: "meal" | "workout" | "supplement";
+  when: string;
+  title: string;
+  detail: string;
+  meal?: MealType;
+  foods?: FoodItem[];
+  kcal?: number;
+  protein?: number;
+  planned?: PlannedMeal;
+  goalKcal?: number;
+  /** Which of the client's supplements this is. */
+  supplement?: { index: number; protein?: number; kcal?: number };
+}
+export interface DayPlan { source: "self" | "coach"; items: PlanItem[] }
+
+/** Who made the plan decides whether the client may change it. */
+export function planAccess(source: DayPlan["source"]): { label: string; help: string; canChange: boolean } {
+  return source === "coach"
+    ? { label: "Coach plan · Locked", help: "Only your coach can change this plan.", canChange: false }
+    : { label: "Self plan · App suggested", help: "Swap meals with our suggested options.", canChange: true };
+}
+
+export const planEntryId = (day: string, itemId: string) => `plan-${day}-${itemId}`;
+/** The plan item an entry came from, if any. */
+export const planItemOf = (entryId: string, day: string) => entryId.startsWith(`plan-${day}-`) ? entryId.slice(`plan-${day}-`.length) : null;
+
+/** The client's own supplements are never part of a plan; they only join it in Today. */
+export const isOwnItem = (id: string) => id.startsWith("supp-");
+
+/** The app's suggestion. A coach's plan can later be returned in this same shape. */
+export function suggestedPlan(profile: Profile, day: string, record?: DayRecord): DayPlan {
+  return { source: "self", items: todayItems(profile, day, record).filter((i) => !isOwnItem(i.id)) };
+}
+
+/** Today's checklist: the plan, with the client's own supplements placed around it. */
+export function todayItems(profile: Profile, day: string, record?: DayRecord): PlanItem[] {
+  const t = targets(profile);
+  const [y, m, d] = day.split("-").map(Number);
+  const seed = daySeed(new Date(y, m - 1, d, 12));
+  const workout = dailyWorkout(profile.goal, seed);
+  const goal = (type: MealType) => t.kcal * MEAL_SHARE[type];
+  const pick = (type: MealType, notId?: string) => profile.food
+    ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type], notId) : null;
+  const lunch = pick("lunch");
+  const chosen: Record<MealType, PlannedMeal | null> = { breakfast: pick("breakfast"), lunch, snack: pick("snack"), dinner: pick("dinner", lunch?.id) };
+  const mealItem = (type: MealType): PlanItem[] => {
+    const p = chosen[type];
+    return p ? [{
+      id: `meal-${type}`, kind: "meal", when: type[0].toUpperCase() + type.slice(1), title: p.title,
+      detail: p.portions.map((x) => `${x.food.name}: ${x.food.qty}`).join(" · "), meal: type,
+      foods: p.portions.map((x) => x.food), kcal: p.kcal, protein: p.protein, planned: p, goalKcal: goal(type),
+    }] : [];
+  };
+  // Ids don't include the time, so changing it keeps what was already marked.
+  const used = new Set<string>();
+  const supplements = (profile.supplements ?? []).flatMap((s, index) => {
+    const slug = `supp-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 34)}`;
+    let base = slug;
+    for (let n = 2; used.has(base); n++) base = `${slug}-${n}`;
+    used.add(base);
+    return s.paused ? [] : timesOf(s).map((timing, time): { timing: SupplementTiming; item: PlanItem } => ({
+      timing,
+      item: {
+        id: `${base}_${time + 1}`, kind: "supplement", title: s.name, detail: doseText(s),
+        when: timing === "unsure" ? "Any time" : SUPPLEMENT_TIMING_LABELS[timing],
+        supplement: { index, ...servingNutrition(s) },
+      },
+    }));
+  });
+  const at = (...times: SupplementTiming[]) => times.flatMap((t) => supplements.filter((x) => x.timing === t).map((x) => x.item));
+  return [
+      ...at("morning", "empty-stomach"),
+      ...mealItem("breakfast"), ...at("with-meal"),
+      ...mealItem("lunch"), ...at("afternoon"), ...mealItem("snack"),
+      ...at("before-workout"),
+      { id: "workout", kind: "workout", when: "Workout", title: workout.title, detail: workout.items.join(" · ") },
+      ...mealItem("dinner"), ...at("evening", "bedtime", "unsure"),
+  ];
+}
+
+/**
+ * Matches each item to its mark. Supplement marks saved under an older id are matched by name.
+ * `left` holds marks for things that really are gone from the list.
+ */
+export function matchChecks(items: PlanItem[], checks: DayRecord["checks"]): { byItem: Record<string, { id: string; check: Check }>; left: [string, Check][] } {
+  const byItem: Record<string, { id: string; check: Check }> = {};
+  for (const i of items) if (checks[i.id]) byItem[i.id] = { id: i.id, check: checks[i.id] };
+  const left: [string, Check][] = [];
+  for (const [id, check] of Object.entries(checks)) {
+    if (items.some((i) => i.id === id)) continue;
+    const same = isOwnItem(id) ? items.filter((i) => isOwnItem(i.id) && i.title.slice(0, 120) === check.title) : [];
+    const free = same.find((i) => !byItem[i.id]);
+    if (free) byItem[free.id] = { id, check };
+    else if (!same.length) left.push([id, check]);
+  }
+  return { byItem, left };
+}

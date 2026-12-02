@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   isSignInWithEmailLink,
@@ -9,7 +11,7 @@ import {
   type User,
 } from "firebase/auth";
 import { authErrorMessage, isValidEmail, PENDING_EMAIL_KEY } from "@/lib/authLogic";
-import { getFirebaseAuth, isFirebaseConfigured, missingConfig } from "@/lib/firebase";
+import { getFirebaseAuth, isFirebaseConfigured, isLocalFirebase, missingConfig } from "@/lib/firebase";
 import { actions } from "@/lib/store";
 
 type Phase = "loading" | "signedOut" | "needEmail" | "sent" | "signedIn";
@@ -23,6 +25,7 @@ export function AuthPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const completing = useRef(false);
+  const router = useRouter();
 
   async function complete(address: string) {
     const auth = getFirebaseAuth();
@@ -33,7 +36,7 @@ export function AuthPanel() {
     try {
       await signInWithEmailLink(auth, address.trim(), window.location.href);
       window.localStorage.removeItem(PENDING_EMAIL_KEY);
-      window.history.replaceState(null, "", window.location.pathname);
+      router.replace("/app");
     } catch (e) {
       const code = errCode(e);
       setError(authErrorMessage(code));
@@ -55,7 +58,11 @@ export function AuthPanel() {
     const linkOpened = isSignInWithEmailLink(auth, window.location.href);
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
-      if (u) setPhase("signedIn");
+      if (u) {
+        setPhase("signedIn");
+        // Already signed in: go straight to the app, unless the account page was asked for.
+        if (!linkOpened && new URLSearchParams(window.location.search).get("account") !== "1") router.replace("/app");
+      }
       else setPhase((p) => (p === "loading" ? "signedOut" : p === "signedIn" ? "signedOut" : p));
     });
     if (linkOpened) {
@@ -65,6 +72,8 @@ export function AuthPanel() {
       else setPhase("needEmail"); // opened on another device: ask for the email
     }
     return unsub;
+    // Runs once; the router is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!isFirebaseConfigured) {
@@ -102,6 +111,21 @@ export function AuthPanel() {
     }
   }
 
+  /** Local testing only: opens the link the Firebase emulator would have emailed. */
+  async function openTestLink() {
+    setError("");
+    try {
+      const projectId = getFirebaseAuth()?.app.options.projectId;
+      const res = await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${projectId}/oobCodes`);
+      const { oobCodes } = (await res.json()) as { oobCodes: { email: string; oobLink: string }[] };
+      const code = oobCodes.filter((c) => c.email === email.trim().toLowerCase()).at(-1);
+      if (!code) throw new Error("No link found");
+      window.location.assign(code.oobLink);
+    } catch {
+      setError("The local test sign-in isn't running. Start it with npm run dev:local.");
+    }
+  }
+
   async function confirmEmail(e: React.FormEvent) {
     e.preventDefault();
     if (!isValidEmail(email)) return setError("Enter a valid email address.");
@@ -134,6 +158,7 @@ export function AuthPanel() {
       {phase === "signedIn" && user && (
         <>
           <p>Signed in as <strong>{user.email}</strong></p>
+          <Link href="/app" className="mr-4 font-medium text-brand-600">Go to the app</Link>
           <button onClick={logOut} disabled={busy} className={btn}>Sign out</button>
         </>
       )}
@@ -146,7 +171,14 @@ export function AuthPanel() {
         </form>
       )}
       {phase === "sent" && (
-        <p>Check <strong>{email}</strong> for your sign-in link. Open it on this device, or on another and re-enter your email there.</p>
+        isLocalFirebase ? (
+          <>
+            <p>This is a local test, so no email was sent.</p>
+            <button onClick={openTestLink} className={btn}>Sign in now</button>
+          </>
+        ) : (
+          <p>Check <strong>{email}</strong> for your sign-in link. Open it on this device, or on another and re-enter your email there.</p>
+        )
       )}
       {phase === "needEmail" && (
         <form onSubmit={confirmEmail}>
