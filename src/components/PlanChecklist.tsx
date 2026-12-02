@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { actions } from "@/lib/store";
-import { planEntryId, type PlanItem } from "@/lib/dayPlan";
+import { isOwnItem, planEntryId, type PlanItem } from "@/lib/dayPlan";
 import type { Check, DayRecord } from "@/lib/types";
+import { Icon } from "@/components/Icon";
 import { Card } from "@/components/ui";
 
-const ICON = { meal: "🍽️", workout: "🏃", supplement: "💊" };
 const STATUS = { done: "Done", changed: "Changed", skipped: "Skipped" };
 
 export function PlanChecklist({ day, items, record }: { day: string; items: PlanItem[]; record: DayRecord }) {
@@ -42,7 +42,7 @@ export function PlanChecklist({ day, items, record }: { day: string; items: Plan
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">From my plan</h2>
+        <h2 className="font-semibold">Checklist</h2>
         <span className="text-sm text-muted">{finished} of {items.length} marked</span>
       </div>
       {error && <p role="alert" className="text-sm text-protein">{error}</p>}
@@ -51,10 +51,14 @@ export function PlanChecklist({ day, items, record }: { day: string; items: Plan
         return (
           <Card key={item.id} className="!p-4">
             <div className="flex items-start gap-3">
-              <span aria-hidden className="text-xl">{ICON[item.kind]}</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-400"><Icon name={item.kind} /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted">{item.when}</p>
-                <h3 className="font-medium">{check?.title ?? item.title}</h3>
+                <p className="text-xs text-muted">{item.when}{isOwnItem(item.id) ? " · added by you" : " · from my plan"}</p>
+                <h3 className="font-medium">
+                  {item.supplement
+                    ? <Link href={`/app/profile/supplements#supplement-${item.supplement.index}`} className="underline decoration-line underline-offset-4 hover:text-brand-600">{check?.title ?? item.title}</Link>
+                    : check?.title ?? item.title}
+                </h3>
                 {!check && item.detail && <p className="text-sm text-muted">{item.detail}</p>}
                 {!check && item.food && <p className="text-xs text-muted">≈ {item.food.kcal} kcal</p>}
                 {check?.note && <p className="text-sm text-muted">{check.note}</p>}
@@ -89,7 +93,7 @@ export function PlanChecklist({ day, items, record }: { day: string; items: Plan
           </Card>
         );
       })}
-      {old.map(([id, c]) => <p key={id} className="px-1 text-sm text-muted">{c.title}: {STATUS[c.status].toLowerCase()} (no longer in the plan)</p>)}
+      {old.map(([id, c]) => <p key={id} className="px-1 text-sm text-muted">{c.title}: {STATUS[c.status].toLowerCase()} (no longer on your list)</p>)}
     </section>
   );
 }

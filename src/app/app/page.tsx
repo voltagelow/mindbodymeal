@@ -5,7 +5,8 @@ import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
 import { EMPTY_DAY, MOODS } from "@/lib/dayData";
-import { planItemOf, suggestedPlan } from "@/lib/dayPlan";
+import { planItemOf, todayItems } from "@/lib/dayPlan";
+import { Icon } from "@/components/Icon";
 import { Card, MacroBar, Ring } from "@/components/ui";
 import { DayPicker, dayFromUrl, dayLabel } from "@/components/DayPicker";
 import { PlanChecklist } from "@/components/PlanChecklist";
@@ -29,7 +30,6 @@ function Today({ initialDay }: { initialDay: string }) {
   const t = targets(profile);
   const entries = logs[day] ?? [];
   const record = days[day] ?? EMPTY_DAY;
-  const plan = suggestedPlan(profile, day);
   const eaten = sum(entries);
   const left = t.kcal - eaten.kcal;
   const glasses = water[day] ?? 0;
@@ -65,11 +65,11 @@ function Today({ initialDay }: { initialDay: string }) {
       </Card>
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href={`/app/log?day=${day}`} className="rounded-full bg-brand-600 px-4 py-2.5 text-center font-medium text-white hover:bg-brand-700">🎙️ Add a meal</Link>
+        <Link href={`/app/log?day=${day}`} className="flex items-center justify-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-center font-medium text-white hover:bg-brand-700"><Icon name="mic" />Add a meal</Link>
         <Link href={`/app/log?day=${day}&tab=activity`} className="rounded-full border border-line bg-card px-4 py-2.5 text-center font-medium hover:border-brand-400">Add activity</Link>
       </div>
 
-      <PlanChecklist key={day} day={day} items={plan.items} record={record} />
+      <PlanChecklist key={day} day={day} items={todayItems(profile, day)} record={record} />
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">

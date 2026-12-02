@@ -32,6 +32,7 @@ export function SupplementSetup() {
 
   if (!profile) return null;
   const currentProfile = profile;
+  const changed = JSON.stringify(list) !== JSON.stringify(profile.supplements ?? []);
   const full = list.length >= MAX_SUPPLEMENTS;
 
   const update = (i: number, patch: Partial<Supplement>) => setList((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -76,7 +77,7 @@ export function SupplementSetup() {
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);
-      router.replace("/app/plan");
+      router.replace("/app");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your supplements.");
     } finally { setSaving(false); }
@@ -85,7 +86,7 @@ export function SupplementSetup() {
   return (
     <div className="mx-auto w-full max-w-md py-4">
       <h1 className="text-xl font-semibold">My supplements</h1>
-      <p className="mt-2 text-sm text-muted">Add what you take. Your plan will show when to take it.</p>
+      <p className="mt-2 text-sm text-muted">Add what you take. Today will show when to take it.</p>
 
       <Card className="mt-5">
         <form onSubmit={(e) => { e.preventDefault(); void search(find); }}>
@@ -114,7 +115,8 @@ export function SupplementSetup() {
         const times = timesOf(s);
         const total = dailyTotal(s);
         return (
-          <Card key={i} className={`mt-4 ${s.paused ? "opacity-60" : ""}`}>
+          <div key={i} id={`supplement-${i}`} className="scroll-mt-4">
+          <Card className={`mt-4 ${s.paused ? "opacity-60" : ""}`}>
             <label className="text-xs text-muted">Name
               <input maxLength={60} value={s.name} onChange={(e) => update(i, { name: e.target.value })} className={field} />
             </label>
@@ -157,15 +159,21 @@ export function SupplementSetup() {
               {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">View product</a>}
             </div>
           </Card>
+          </div>
         );
       })}
 
-      {error && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-200">{error}</p>}
       <p className="mt-5 text-xs text-muted">This tracks what you enter. It doesn&apos;t say what&apos;s safe for you or check if supplements or medicines mix well. Ask a doctor or pharmacist.</p>
-      <div className="mt-4 flex items-center justify-between">
-        <Link href="/app/plan" className="text-sm text-muted underline underline-offset-4">Cancel</Link>
-        <Btn disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</Btn>
-      </div>
+      {(changed || list.length > 0) && (
+        <div className="sticky bottom-24 z-10 mt-4 rounded-2xl border border-line bg-card p-3 shadow-lg md:bottom-4">
+          {error && <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-200">{error}</p>}
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/app" className="text-sm text-muted underline underline-offset-4">{changed ? "Cancel" : "Back to Today"}</Link>
+            <span className="text-xs text-muted">{changed ? "Not saved yet" : "All saved"}</span>
+            <Btn disabled={saving || !changed} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</Btn>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

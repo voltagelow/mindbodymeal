@@ -22,7 +22,7 @@ export default function Plan() {
           <li key={i.id}>
             <Card className="!p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-brand-600">{i.when}</p>
-              <h2 className="mt-1 font-semibold">{i.kind === "supplement" ? "💊 " : ""}{i.title}</h2>
+              <h2 className="mt-1 font-semibold">{i.title}</h2>
               {i.detail && <p className="mt-1 text-sm text-muted">{i.detail}</p>}
               {i.food && <p className="mt-2 text-sm tabular-nums">≈ {i.food.kcal} kcal · {i.food.protein} g protein</p>}
             </Card>
@@ -30,7 +30,7 @@ export default function Plan() {
         ))}
       </ol>
       <Link href="/app"><Btn className="w-full">Go to Today</Btn></Link>
-      <p className="text-xs text-muted">General guidance, not medical advice. Supplements are the ones you entered. Skip any exercise that hurts.</p>
+      <p className="text-xs text-muted">General guidance, not medical advice. Skip any exercise that hurts.</p>
     </div>
   );
 }

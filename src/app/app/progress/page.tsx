@@ -2,6 +2,7 @@
 import { actions, useStore } from "@/lib/store";
 import { dayKey, streak, sum, targets } from "@/lib/nutrition";
 import { demoState } from "@/lib/demo";
+import { BodyProgress, PlanProgress } from "@/components/PlanProgress";
 import { Card, GhostBtn } from "@/components/ui";
 
 export default function Progress() {
@@ -34,6 +35,9 @@ export default function Progress() {
           </Card>
         ))}
       </div>
+
+      <PlanProgress profile={profile} records={dayRecords} dayKeys={days.map((d) => d.k)} today={dayKey()} />
+      <BodyProgress records={dayRecords} dayKeys={days.map((d) => d.k)} />
 
       <Card>
         <div className="flex items-center justify-between">

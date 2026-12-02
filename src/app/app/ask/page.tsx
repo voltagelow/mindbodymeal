@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useSpeech } from "@/lib/useSpeech";
+import { Icon } from "@/components/Icon";
 import { Btn } from "@/components/ui";
 
 interface Msg { role: "user" | "coach"; text: string }
@@ -54,7 +55,7 @@ export default function Ask() {
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="sticky bottom-24 mt-4 flex gap-2 md:bottom-4">
         {speech.supported && (
           <button type="button" onClick={speech.listening ? speech.stop : speech.start} aria-label="Ask by voice"
-            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}>🎙️</button>
+            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}><Icon name="mic" className="mx-auto h-5 w-5" /></button>
         )}
         <input value={speech.listening ? speech.interim : q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about food or fitness…"
           className="flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />

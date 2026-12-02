@@ -8,6 +8,7 @@ import { planEntryId, planItemOf } from "@/lib/dayPlan";
 import { DayPicker, dayFromUrl } from "@/components/DayPicker";
 import { BodyForm, ActivityForm } from "@/components/DayForms";
 import { useSpeech } from "@/lib/useSpeech";
+import { Icon } from "@/components/Icon";
 import { Btn, Card, GhostBtn } from "@/components/ui";
 import type { FoodItem, MealType } from "@/lib/types";
 
@@ -111,7 +112,7 @@ function Log({ query }: { query: string }) {
           <>
             <button onClick={speech.listening ? speech.stop : speech.start} aria-label={speech.listening ? "Stop listening" : "Start voice input"}
               className={`relative isolate flex h-24 w-24 items-center justify-center rounded-full text-4xl text-white shadow-lg transition ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600 hover:scale-105"}`}>
-              {speech.listening ? "■" : "🎙️"}
+              {speech.listening ? "■" : <Icon name="mic" className="h-10 w-10" />}
             </button>
             <p className="mt-5 min-h-6 text-muted">
               {speech.listening ? (speech.interim || "Listening… say what you ate") : "Tap and say what you ate"}

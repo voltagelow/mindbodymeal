@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Onboarding } from "@/components/Onboarding";
 import { actions, startAccountSync, useStore } from "@/lib/store";
@@ -22,16 +23,16 @@ type AccountState =
   | { status: "error"; message: string };
 
 const NAV = [
-  { href: "/app", label: "Today", icon: "◎" },
-  { href: "/app/plan", label: "My Plan", icon: "▦" },
-  { href: "/app/ask", label: "Ask AI", icon: "✦" },
-  { href: "/app/progress", label: "Progress", icon: "▲" },
-];
+  { href: "/app", label: "Today", icon: "today" },
+  { href: "/app/plan", label: "My Plan", icon: "plan" },
+  { href: "/app/ask", label: "Ask AI", icon: "ask" },
+  { href: "/app/progress", label: "Progress", icon: "progress" },
+] as const;
 
 const EXTRA = [
-  { href: "/app/profile/supplements", label: "Supplements", icon: "💊", optional: true },
-  { href: "/app/profile", label: "Profile", icon: "👤", optional: false },
-];
+  { href: "/app/profile/supplements", label: "Supplements", icon: "supplement", optional: true },
+  { href: "/app/profile", label: "Profile", icon: "profile", optional: false },
+] as const;
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, ready, sync } = useStore();
@@ -233,13 +234,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href || (n.href === "/app" && path === "/app/log") ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
-              <span className="w-5 text-center" aria-hidden>{n.icon}</span>{n.label}
+              <Icon name={n.icon} />{n.label}
             </Link>
           ))}
           {EXTRA.map((n) => (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
-              <span className="w-5 text-center" aria-hidden>{n.icon}</span>{n.label}
+              <Icon name={n.icon} />{n.label}
               {n.optional && <span className="ml-auto text-xs font-normal">Optional</span>}
             </Link>
           ))}
@@ -278,7 +279,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {NAV.map((n) => (
             <Link key={n.href} href={n.href}
               className={`flex flex-col items-center gap-0.5 px-2 text-[11px] font-medium ${(path === n.href || (n.href === "/app" && path === "/app/log")) ? "text-brand-600" : "text-muted"}`}>
-              <span className="text-lg leading-none" aria-hidden>{n.icon}</span>{n.label}
+              <Icon name={n.icon} />{n.label}
             </Link>
         ))}
       </nav>
