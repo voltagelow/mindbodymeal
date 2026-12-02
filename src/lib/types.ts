@@ -1,6 +1,14 @@
 export type Goal = "lose" | "maintain" | "gain";
 export type Diet = "omnivore" | "vegetarian" | "vegan" | "pescatarian";
 export type Activity = "sedentary" | "light" | "moderate" | "active";
+export type AvatarId = "sun" | "leaf" | "moon" | "mountain" | "wave";
+export type Gender = "woman" | "man" | "nonbinary" | "prefer-not-to-say";
+export type SupplementTiming = "morning" | "with-meal" | "before-workout" | "evening" | "unsure";
+
+export interface Supplement {
+  name: string;
+  timing: SupplementTiming;
+}
 
 export interface Profile {
   name: string;
@@ -11,6 +19,11 @@ export interface Profile {
   goal: Goal;
   diet: Diet;
   activity: Activity;
+  gender?: Gender;
+  avatarId?: AvatarId;
+  targetOverrides?: Partial<Macros>;
+  workHours?: { start: string; end: string };
+  supplements?: Supplement[];
 }
 
 export interface Macros {

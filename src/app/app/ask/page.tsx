@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
-import { dayKey, sum, targets } from "@/lib/nutrition";
 import { useSpeech } from "@/lib/useSpeech";
 import { Btn } from "@/components/ui";
 
@@ -9,7 +8,7 @@ interface Msg { role: "user" | "coach"; text: string }
 const SUGGESTIONS = ["What's a high-protein vegetarian snack?", "How much water should I drink?", "What should I eat for dinner to hit my protein?", "Tips to stop late-night snacking"];
 
 export default function Ask() {
-  const { profile, logs } = useStore();
+  const { profile } = useStore();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,10 +18,8 @@ export default function Ask() {
   async function ask(question = q) {
     if (!question.trim() || busy || !profile) return;
     setMsgs((m) => [...m, { role: "user", text: question }]); setQ(""); setBusy(true);
-    const t = targets(profile), e = sum(logs[dayKey()] ?? []);
-    const context = `Goal: ${profile.goal}, diet: ${profile.diet}, ${profile.age}y ${profile.sex}, ${profile.weightKg}kg. Targets: ${t.kcal} kcal, P${t.protein} C${t.carbs} F${t.fat}. Eaten today: ${e.kcal} kcal, P${e.protein} C${e.carbs} F${e.fat}.`;
     try {
-      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, context }) });
+      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
       const data = await res.json();
       setMsgs((m) => [...m, { role: "coach", text: data.answer ?? data.error ?? "Sorry, something went wrong." }]);
     } catch {
@@ -35,7 +32,7 @@ export default function Ask() {
   return (
     <div className="flex min-h-[calc(100vh-10rem)] flex-col">
       <h1 className="text-2xl font-semibold">Ask your coach</h1>
-      <p className="text-sm text-muted">Nutrition and fitness questions, answered using what you&apos;ve eaten today.</p>
+      <p className="text-sm text-muted">General nutrition and fitness questions. Your profile and meal logs are not sent with your question.</p>
 
       <div className="mt-6 flex-1 space-y-3">
         {msgs.length === 0 && (

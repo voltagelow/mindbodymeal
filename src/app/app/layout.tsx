@@ -1,11 +1,25 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Onboarding } from "@/components/Onboarding";
 import { actions, useStore } from "@/lib/store";
 import { demoState } from "@/lib/demo";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
+import { loadAccountProfile, saveAccountProfile } from "@/lib/profileCloud";
+import { parseProfile } from "@/lib/profileData";
+import type { Profile } from "@/lib/types";
+import { onAuthStateChanged } from "firebase/auth";
+import { Btn, Card } from "@/components/ui";
+
+type AccountState =
+  | { status: "checking" | "loading" }
+  | { status: "guest" }
+  | { status: "needsProfile"; uid: string }
+  | { status: "conflict"; uid: string; accountProfile: Profile }
+  | { status: "ready"; uid: string }
+  | { status: "error"; message: string };
 
 const NAV = [
   { href: "/app", label: "Today", icon: "◎" },
@@ -18,6 +32,11 @@ const NAV = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, ready } = useStore();
   const path = usePathname();
+  const [account, setAccount] = useState<AccountState>(() => ({ status: isFirebaseConfigured ? "checking" : "guest" }));
+  const [startFresh, setStartFresh] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const activeUid = useRef<string | null>(null);
+  const profileRef = useRef(profile);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -28,7 +47,153 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  if (!ready) return <div className="flex flex-1 items-center justify-center text-muted">Loading…</div>;
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+
+    let request = 0;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const currentRequest = ++request;
+      if (!user) {
+        if (activeUid.current) actions.clearProfile();
+        activeUid.current = null;
+        setStartFresh(false);
+        setSaveError("");
+        setAccount({ status: "guest" });
+        return;
+      }
+
+      if (activeUid.current && activeUid.current !== user.uid) actions.clearProfile();
+      if (activeUid.current !== user.uid) {
+        setStartFresh(false);
+        setSaveError("");
+      }
+      activeUid.current = user.uid;
+      setAccount({ status: "loading" });
+      void loadAccountProfile(user.uid).then((savedProfile) => {
+        if (currentRequest !== request) return;
+        if (savedProfile) {
+          const localProfile = profileRef.current ? parseProfile(profileRef.current) : null;
+          if (profileRef.current && (!localProfile || JSON.stringify(localProfile) !== JSON.stringify(savedProfile))) {
+            setAccount({ status: "conflict", uid: user.uid, accountProfile: savedProfile });
+          } else {
+            actions.setProfile(savedProfile);
+            setAccount({ status: "ready", uid: user.uid });
+          }
+        } else {
+          setAccount({ status: "needsProfile", uid: user.uid });
+        }
+      }).catch((error: unknown) => {
+        if (currentRequest !== request) return;
+        setAccount({
+          status: "error",
+          message: error instanceof Error ? error.message : "Could not load your account profile.",
+        });
+      });
+    });
+    return () => {
+      request++;
+      unsubscribe();
+    };
+  }, []);
+
+  async function saveForAccount(uid: string, nextProfile: Profile) {
+    setSaveError("");
+    try {
+      await saveAccountProfile(uid, nextProfile);
+      actions.setProfile(nextProfile);
+      setAccount({ status: "ready", uid });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save your profile.");
+      throw error;
+    }
+  }
+
+  async function importLocalProfile() {
+    if (!profile || (account.status !== "needsProfile" && account.status !== "conflict")) return;
+    try {
+      await saveForAccount(account.uid, profile);
+    } catch {
+      // The visible save error keeps the user on this choice screen.
+    }
+  }
+
+  if (!ready || account.status === "checking" || account.status === "loading")
+    return <div className="flex flex-1 items-center justify-center text-muted">Loading your profile…</div>;
+
+  if (account.status === "error") {
+    return (
+      <div className="mx-auto my-auto w-full max-w-md px-5">
+        <Card>
+          <h1 className="font-semibold">We couldn&apos;t load your account profile</h1>
+          <p role="alert" className="mt-2 break-words text-sm text-muted">{account.message}</p>
+          <p className="mt-3 text-sm text-muted">Check that Cloud Firestore is enabled in asia-south1 and the rules in firestore.rules are deployed. Your account data has not been replaced.</p>
+          <Link href="/signin" className="mt-4 inline-block text-sm font-medium text-brand-600">Account settings</Link>
+        </Card>
+      </div>
+    );
+  }
+
+  if (profile && profile.age < 18) {
+    return (
+      <div className="mx-auto my-auto w-full max-w-md px-5">
+        <Card>
+          <h1 className="font-semibold">Personalized targets are for adults</h1>
+          <p className="mt-2 text-sm text-muted">This version does not calculate nutrition targets for people under 18. Your profile is not shown in the app.</p>
+          <button onClick={actions.clearProfile} className="mt-4 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-brand-400">Clear profile and start over</button>
+        </Card>
+      </div>
+    );
+  }
+
+  if (account.status === "conflict") {
+    if (startFresh) {
+      return <Onboarding allowDemoSkip={false} onSave={(nextProfile) => saveForAccount(account.uid, nextProfile)} />;
+    }
+    return (
+      <div className="mx-auto my-auto w-full max-w-md px-5 py-8">
+        <Logo />
+        <Card className="mt-6">
+          <h1 className="text-xl font-semibold">Choose which profile to keep</h1>
+          <p className="mt-2 text-sm text-muted">The profile on this device is different from the one on your account. Nothing is merged or overwritten until you choose.</p>
+          <div className="mt-5 space-y-3">
+            <Btn className="w-full" onClick={() => {
+              actions.setProfile(account.accountProfile);
+              setAccount({ status: "ready", uid: account.uid });
+            }}>Use account profile</Btn>
+            <button onClick={importLocalProfile} className="w-full rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-brand-400">Save this device profile to my account</button>
+            <button onClick={() => setStartFresh(true)} className="w-full text-sm font-medium text-muted underline underline-offset-4">Create a new profile</button>
+          </div>
+          {saveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-200">{saveError}</p>}
+        </Card>
+      </div>
+    );
+  }
+
+  if (account.status === "needsProfile") {
+    if (profile && !startFresh) {
+      return (
+        <div className="mx-auto my-auto w-full max-w-md px-5 py-8">
+          <Logo />
+          <Card className="mt-6">
+            <h1 className="text-xl font-semibold">Create your account profile</h1>
+            <p className="mt-2 text-sm text-muted">There&apos;s already a profile on this device. Choose whether to save it to your signed-in account or start a separate profile. Nothing is uploaded unless you choose to use it.</p>
+            <div className="mt-5 space-y-3">
+              <Btn className="w-full" onClick={importLocalProfile}>Use this profile</Btn>
+              <button onClick={() => setStartFresh(true)} className="w-full rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-brand-400">Start a new profile</button>
+            </div>
+            {saveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-200">{saveError}</p>}
+          </Card>
+        </div>
+      );
+    }
+    return <Onboarding allowDemoSkip={false} onSave={(nextProfile) => saveForAccount(account.uid, nextProfile)} />;
+  }
+
   if (!profile) return <Onboarding />;
 
   return (
@@ -43,7 +208,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />Data is stored on this device.
+        <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />
+          {account.status === "ready" ? "Profile saved to your account. Meal logs stay on this device." : "Your data is stored on this device."}
+          <div className="mt-3"><Link href="/app/profile" className="hover:text-fg">Edit profile</Link></div>
           <div className="mt-3"><Link href="/signin" className="hover:text-fg">Account / sign in</Link></div>
           <div className="mt-3 flex gap-3">
             <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
@@ -52,7 +219,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">
+        <div className="mb-4 flex justify-end gap-2 md:hidden">
+          <Link href="/signin" className="rounded-full border border-line px-3 py-1.5 text-sm">Account</Link>
+          <Link href="/app/profile" className="rounded-full border border-line px-3 py-1.5 text-sm">Profile</Link>
+        </div>
+        {children}
+      </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-around border-t border-line bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur md:hidden">
         {NAV.map((n) =>

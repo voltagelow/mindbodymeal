@@ -2,7 +2,6 @@ import { gemini, rateLimited } from "@/lib/ai";
 
 const SYSTEM = `You are MindBodyMeal, a friendly, evidence-based nutrition and fitness coach.
 Answer in under 120 words, practical and specific, using short bullet points when listing.
-Use the user's context (goals, targets, today's intake) when relevant.
 You are not a doctor: for medical conditions, pregnancy, eating disorders or medication questions, suggest a professional.`;
 
 const FALLBACK: [RegExp, string][] = [
@@ -14,13 +13,12 @@ const FALLBACK: [RegExp, string][] = [
 ];
 
 export async function POST(req: Request) {
-  const { question, context } = await req.json().catch(() => ({}));
+  const { question } = await req.json().catch(() => ({}));
   if (typeof question !== "string" || !question.trim() || question.length > 800)
     return Response.json({ error: "Please ask a shorter question." }, { status: 400 });
 
   if (!rateLimited(req, 20)) {
-    const ctx = typeof context === "string" ? context.slice(0, 1000) : "";
-    const answer = await gemini(`User context: ${ctx}\n\nQuestion: ${question}`, { system: SYSTEM }).catch(() => null);
+    const answer = await gemini(question, { system: SYSTEM }).catch(() => null);
     if (answer) return Response.json({ answer, source: "ai" });
   }
   const hit = FALLBACK.find(([re]) => re.test(question));

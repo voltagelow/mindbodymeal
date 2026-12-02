@@ -33,6 +33,7 @@ export function useStore(): AppState & { ready: boolean } {
 
 export const actions = {
   setProfile: (profile: Profile) => set({ ...state, profile }),
+  clearProfile: () => set({ ...state, profile: null }),
   addEntry: (e: Entry, day = dayKey()) =>
     set({ ...state, logs: { ...state.logs, [day]: [...(state.logs[day] ?? []), e] } }),
   removeEntry: (id: string, day = dayKey()) =>
