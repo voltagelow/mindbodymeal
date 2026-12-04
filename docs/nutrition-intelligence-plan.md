@@ -301,3 +301,25 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
 - Foods with no recipe count only for calories. This includes foods read by AI, foods typed in by hand, and anything whose name or amount was edited. Those calories lower the share of food we could measure, so a day of mostly unknown food shows "Not enough data" instead of a low number.
 - Old meals saved before this change have no link and count as unknown.
 - The view averages the last 7 days. It skips days with under half the person's calories logged, because those would make everything look low.
+
+### What phase 2 built (nutrient-aware planning)
+
+- **The planner aims for vitamins and minerals.** After it picks a day's meals for calories and protein, it tries other meals in their place. It keeps a swap only if all of these are true:
+  - it hits more nutrient goals
+  - it has at least as much protein
+  - calories stay within 10% (or 60 kcal) of the first pick
+  - it doesn't move the meal further from its calorie goal
+  - it doesn't break a goal that was already met
+
+  Meals the person chose themselves are never changed. The day's seed picks which third of the meal list it tries, so days stay varied. Results for 30 days per test eater:
+
+  | Test eater | Goals hit (of 16) |
+  |---|---|
+  | Vegetarian man, gain | 12.2 → 13.2 |
+  | Vegan woman, lose | 6.6 → 7.5 |
+  | Omnivore woman | 9.2 → 11.3 |
+  | Jain man | 8.6 → 9.3 |
+
+  In every case protein went up and calories stayed about the same.
+- **My Plan shows "N of 16 nutrient goals hit"**, plus up to two one-tap swaps and two small add-ons that fit the calories left. Low nutrients, and going over the saturated-fat limit, count double. Vitamin D isn't chased with food.
+- **The Nutrition page** now has a big headline number, one sentence on what matters most, a bar split by status, and grouped rows you can tap for details. Each status has its own colour, icon and word, and the colours were checked for colour blindness.

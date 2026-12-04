@@ -15,6 +15,7 @@ import { FoodPrompt } from "@/components/FoodPrompt";
 import { MealSwap } from "@/components/MealSwap";
 import { PlanTag } from "@/components/PlanTag";
 import { ESTIMATES_TEXT } from "@/components/Estimates";
+import { PlanNutrition } from "@/components/PlanNutrition";
 
 const MARKED = { done: "Done", changed: "Changed", skipped: "Skipped" };
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
@@ -65,6 +66,11 @@ export default function Plan() {
         {total > 0 && <p className="text-sm text-muted">Meals ≈ {total.toLocaleString()} kcal and {protein + supplementProtein} g protein{supplementProtein > 0 && ` (${supplementProtein} g from your supplements)`}. Your target is {t.kcal.toLocaleString()} kcal and {t.protein} g protein.</p>}
       </header>
       {!profile.food && <FoodPrompt />}
+      {profile.food && (
+        <PlanNutrition items={plan.items} who={{ diet: profile.diet, food: profile.food }} sex={profile.sex}
+          kcalLeft={t.kcal - total - withSupplements.reduce((n, i) => n + (i.supplement?.kcal ?? 0), 0)}
+          locked={(i) => !canChange || !!record.checks[i.id]} onSwap={swap} />
+      )}
       {gap && (
         <Card className="!p-4 text-sm">
           <p className="font-medium">This plan is about {gap.short} g short of your protein target</p>
