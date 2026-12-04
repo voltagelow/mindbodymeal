@@ -22,7 +22,12 @@ function parseItem(value: unknown): FoodItem | null {
     || typeof value.name !== "string" || value.name.length > 200
     || typeof value.qty !== "string" || value.qty.length > 200
     || !isAmount(value.kcal) || !isAmount(value.protein) || !isAmount(value.carbs) || !isAmount(value.fat)) return null;
-  return { name: value.name, qty: value.qty, kcal: value.kcal, protein: value.protein, carbs: value.carbs, fat: value.fat };
+  const item: FoodItem = { name: value.name, qty: value.qty, kcal: value.kcal, protein: value.protein, carbs: value.carbs, fat: value.fat };
+  // The recipe link is optional. A bad one is dropped, not a reason to reject the meal.
+  if (typeof value.ref === "string" && /^[di]:[a-z0-9_]{1,40}$/.test(value.ref) && isAmount(value.refAmount) && value.refAmount > 0) {
+    item.ref = value.ref; item.refAmount = value.refAmount;
+  }
+  return item;
 }
 
 export function parseEntry(id: string, value: unknown): { day: string; entry: Entry } | null {

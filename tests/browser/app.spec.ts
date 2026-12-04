@@ -78,8 +78,28 @@ test("Nutrition shows estimates for the plan, with a clear warning and no crash"
   await expect(page.getByRole("note")).toContainText("not a medical service");
   await expect(page.getByRole("heading", { name: "Vitamin B12" })).toBeVisible();
   await expect(page.getByText(/of 16 on target/)).toBeVisible();
-  await page.getByRole("button", { name: "Today" }).click();
-  await expect(page.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Plan: today" }).click();
+  await expect(page.getByRole("button", { name: "Plan: today" })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("What I ate counts a meal logged in plain words", async ({ page }) => {
+  const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
+  // Seed once, so the meal logged below survives page loads.
+  await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } }, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
+  await page.goto("/app/nutrition");
+  await page.getByRole("button", { name: "What I ate" }).click();
+  await expect(page.getByText("No day in the last week")).toBeVisible();
+  // Log a big enough day in plain words, using the offline reader.
+  await page.goto("/app/log?meal=lunch");
+  await page.getByPlaceholder("…or type it").fill("6 roti, 2 katori dal, 2 katori rajma, 2 glass milk, 1 slice pizza, 3 banana");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await page.getByRole("button", { name: "Add to lunch" }).click();
+  await expect(page).toHaveURL(/\/app\?day=/);
+  await page.goto("/app/nutrition");
+  await page.getByRole("button", { name: "What I ate" }).click();
+  await expect(page.getByText("Average of 1 day you logged")).toBeVisible();
+  await expect(page.getByText("No recipe for: Pizza")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Calcium" })).toBeVisible();
 });

@@ -142,7 +142,7 @@ export function dishFood(id: string, n: number): FoodItem {
   const t = [0, 0, 0, 0];
   for (const [p, g] of DISHES[id].parts) INGREDIENTS[p].n.forEach((v, i) => { t[i] += (v * g * n) / 100; });
   const plural = n > 1 && !DISHES[id].unit.endsWith("s") ? "s" : "";
-  return { name: DISHES[id].name, qty: `${n} ${DISHES[id].unit}${plural}`, kcal: Math.round(t[0]), protein: +t[1].toFixed(1), carbs: +t[2].toFixed(1), fat: +t[3].toFixed(1) };
+  return { name: DISHES[id].name, qty: `${n} ${DISHES[id].unit}${plural}`, kcal: Math.round(t[0]), protein: +t[1].toFixed(1), carbs: +t[2].toFixed(1), fat: +t[3].toFixed(1), ref: `d:${id}`, refAmount: n };
 }
 export interface Portion { dish: string; n: number; food: FoodItem }
 export interface PlannedMeal { id: string; title: string; portions: Portion[]; kcal: number; protein: number; allergens: Allergen[] }

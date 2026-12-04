@@ -31,5 +31,6 @@ export function stepItem(item: FoodItem, direction: 1 | -1): FoodItem {
   const r = n / s.n;
   const rest = item.qty.replace(/^\d+(?:\.\d+)?/, "").replace(/^ (piece|egg|slice|fruit|almond|cup|katori|bowl|plate|scoop|serving|handful|spoon)s?\b/, (_x, u: string) => ` ${u}${n > 1 ? "s" : ""}`)
     .replace(/^ glass(?:es)?\b/, n > 1 ? " glasses" : " glass");
-  return { ...item, qty: `${n}${rest}`, kcal: Math.round(item.kcal * r), protein: +(item.protein * r).toFixed(1), carbs: +(item.carbs * r).toFixed(1), fat: +(item.fat * r).toFixed(1) };
+  const ref = item.refAmount !== undefined ? { refAmount: +(item.refAmount * r).toFixed(2) } : {};
+  return { ...item, qty: `${n}${rest}`, kcal: Math.round(item.kcal * r), protein: +(item.protein * r).toFixed(1), carbs: +(item.carbs * r).toFixed(1), fat: +(item.fat * r).toFixed(1), ...ref };
 }

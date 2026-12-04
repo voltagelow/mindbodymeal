@@ -267,7 +267,7 @@ Sizes are rough: S = days, M = 1–2 weeks, L = several weeks.
 | **1a. Data** (done) | Nutrient values for the about 70 ingredients, with sources, plus the nutrient list, units and targets | M | — |
 | **1b. Nutrition tab, for the plan** (done) | Day and 7-day nutrient view, per meal and per food, statuses, the score, and "needs attention" | M | 1a |
 | **2. Smarter planner** | Gap suggestions, add-ons, compare before changing, low-oil recipe versions, meal choice that considers top gaps | M | 1b |
-| **2b. What I actually ate** | Logged meals store food ids and grams, AI picks from our list, and screens show how much of the day was measurable | L | 1b |
+| **2b. What I actually ate** (done) | Logged meals store food ids and grams, AI picks from our list, and screens show how much of the day was measurable | L | 1b |
 | **3. Supplements** | Nutrients per product, food vs supplement vs total, duplicate warnings, supplement-only limits | M | 1a |
 | **4. Health reports** | Consent, read on the device, check, confirm, history, delete, and fixed-template insights | L | Privacy update |
 | **5. Coach** | Answers from the person's own data, nutrient trends, "what to eat tomorrow" | M | 2b, 3 |
@@ -293,4 +293,11 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
 - `src/lib/nutrition/nutrients.ts`: 16 nutrients, targets and statuses. Targets come from ICMR-NIN 2020, plus fibre (US Institute of Medicine), potassium and saturated fat (WHO).
 - `src/lib/nutrition/analyse.ts`: adds up nutrients by ingredient weight, shows how much of the food has data, and gives no result when under 85% does.
 - The Nutrition tab: today or the next 7 days' average, problems first, food ideas that suit the person's diet, and how the numbers are worked out.
-- Not counted yet: food people log themselves, supplements, sodium (recipes don't list salt) and cooking losses (there's a warning instead).
+- Not counted yet: supplements, sodium (recipes don't list salt) and cooking losses (there's a warning instead).
+
+### What phase 2b built ("What I ate")
+
+- Each logged food can record the recipe or ingredient it came from (`ref`, such as `d:dal` or `i:egg`) and how much (`refAmount`: portions or grams). This is set by the app's own food reader and by meals marked done from the plan. Changing the amount with + or − scales it.
+- Foods with no recipe count only for calories. This includes foods read by AI, foods typed in by hand, and anything whose name or amount was edited. Those calories lower the share of food we could measure, so a day of mostly unknown food shows "Not enough data" instead of a low number.
+- Old meals saved before this change have no link and count as unknown.
+- The view averages the last 7 days. It skips days with under half the person's calories logged, because those would make everything look low.

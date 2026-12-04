@@ -102,9 +102,11 @@ export function readMeal(text: string): { items: FoodItem[]; notes: string[] } {
       if (food.note) notes.push(food.note);
       const mult = grams !== null && food.grams ? grams / food.grams : n;
       if (!qty) qty = grams === null ? countUnit(food.unit, mult) : weighed !== null && /^(?:ml|l|lit)/.test(unit ?? "") ? `${grams} ml` : `${round1(grams)} g`;
+      // The recipe behind the food scales with the amount, like the calories do.
+      const ref = food.ref && food.refAmount ? { ref: food.ref, refAmount: +(food.refAmount * mult).toFixed(2) } : {};
       items.push({
         name: label, qty,
-        kcal: Math.round(food.kcal * mult), protein: round1(food.protein * mult), carbs: round1(food.carbs * mult), fat: round1(food.fat * mult),
+        kcal: Math.round(food.kcal * mult), protein: round1(food.protein * mult), carbs: round1(food.carbs * mult), fat: round1(food.fat * mult), ...ref,
       });
     }
   }
