@@ -2,7 +2,7 @@ import type { Macros } from "./types";
 import { DISHES, dishFood } from "./meals.ts";
 
 /** Per-unit macros for common foods. `unit` is the default serving the numbers describe. */
-export interface Food extends Macros { keys: string[]; unit: string; grams?: number; /** Grams in one piece, when people count pieces. */ piece?: number; note?: string; }
+export interface Food extends Macros { keys: string[]; unit: string; grams?: number; /** Grams in one piece, when people count pieces. */ piece?: number; note?: string; /** Recipe or ingredient behind one unit, for vitamins and minerals. */ ref?: string; refAmount?: number }
 
 const f = (keys: string[], unit: string, kcal: number, protein: number, carbs: number, fat: number, grams?: number): Food =>
   ({ keys, unit, kcal, protein, carbs, fat, grams });
@@ -79,7 +79,7 @@ for (const [id, d] of Object.entries(DISHES)) {
   const grams = ["roti", "rice", "dal", "curd"].includes(id) ? { roti: 40, rice: 130, dal: 150, curd: 150 }[id] : undefined;
   const taken = new Set(FOODS.flatMap((x) => x.keys));
   const keys = [...new Set([...(NAMES[id] ?? []), d.name.toLowerCase()])].filter((k) => !taken.has(k));
-  if (keys.length) FOODS.push(f(keys, `1 ${d.unit}`, kcal, protein, carbs, fat, grams));
+  if (keys.length) FOODS.push({ ...f(keys, `1 ${d.unit}`, kcal, protein, carbs, fat, grams), ref: `d:${id}`, refAmount: 1 });
 }
 // One stuffed paratha: 45 g flour, 6 g oil, and the filling.
 FOODS.push(
@@ -88,6 +88,16 @@ FOODS.push(
   f(["masala dosa"], "1 piece", 250, 5, 40, 8), f(["puri", "poori"], "1 piece", 115, 2, 13, 6, 25), f(["bhatura", "bhature", "bhaturas"], "1 piece", 290, 6, 38, 13, 90), f(["pav"], "1 piece", 120, 4, 23, 1.5, 40), f(["vada pav"], "1 piece", 300, 7, 42, 12),
   f(["pav bhaji"], "1 plate", 420, 11, 62, 15), f(["paneer butter masala", "paneer makhani", "shahi paneer"], "1 katori", 330, 12, 10, 27), f(["dal makhani"], "1 katori", 240, 9, 23, 12), f(["butter chicken"], "1 katori", 300, 20, 8, 21), f(["lassi", "sweet lassi"], "1 glass", 180, 6, 26, 6), f(["vada", "medu vada"], "1 piece", 135, 4, 13, 7.5), f(["pakora", "pakoda", "bhajiya"], "1 piece", 60, 1.500, 5, 3.800), f(["jalebi"], "1 piece", 150, 1, 25, 5.500), f(["gulab jamun"], "1 piece", 150, 2, 23, 6),
 );
+
+/** Foods that are a single ingredient: the ingredient and its grams in one unit. */
+const SINGLE: Record<string, [string, number]> = {
+  egg: ["egg", 50], toast: ["bread", 30], banana: ["banana", 118], apple: ["apple", 182], milk: ["milk", 244], potato: ["potato", 173],
+  "chicken breast": ["chicken", 100], tofu: ["tofu", 100], paneer: ["paneer", 100], almonds: ["almond", 28], "olive oil": ["oil", 14], "soya chunks": ["soya", 50],
+};
+for (const food of FOODS) {
+  const single = SINGLE[food.keys[0]];
+  if (single && !food.ref) { food.ref = `i:${single[0]}`; food.refAmount = single[1]; }
+}
 
 const BY_KEY = new Map<string, Food>();
 for (const food of FOODS) for (const k of food.keys) BY_KEY.set(k, food);

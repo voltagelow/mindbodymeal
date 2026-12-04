@@ -55,6 +55,9 @@ export interface Macros {
 export interface FoodItem extends Macros {
   name: string;
   qty: string;
+  /** Where the nutrients come from: "d:<dish id>" (refAmount = portions) or "i:<ingredient id>" (refAmount = grams). */
+  ref?: string;
+  refAmount?: number;
 }
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";

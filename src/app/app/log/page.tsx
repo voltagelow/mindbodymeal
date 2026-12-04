@@ -76,7 +76,13 @@ function Log({ query }: { query: string }) {
 
   const speech = useSpeech((t) => { setText(t); analyze(t); });
   const total = items?.reduce((a, i) => a + i.kcal, 0) ?? 0;
-  const change = (idx: number, patch: Partial<FoodItem>) => setItems((xs) => xs && xs.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
+  // A new name or amount typed by hand may no longer be the recipe we know, so its vitamins aren't counted.
+  const change = (idx: number, patch: Partial<FoodItem>) => setItems((xs) => xs && xs.map((x, i) => {
+    if (i !== idx) return x;
+    const next = { ...x, ...patch };
+    if ("name" in patch || "qty" in patch) { delete next.ref; delete next.refAmount; }
+    return next;
+  }));
   const addRow = () => { setErr(""); setOpen(items?.length ?? 0); setItems((xs) => [...(xs ?? []), { name: "", qty: "1 serving", kcal: 0, protein: 0, carbs: 0, fat: 0 }]); };
 
   const others = (logs[day] ?? []).filter((e) => e.meal === meal && e.id !== editing?.id && !(planItem && e.id === planEntryId(day, planItem)));
