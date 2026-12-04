@@ -136,7 +136,7 @@ test("plan a day: add a food, change a portion, and plan tomorrow separately", a
   await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } },
     JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
   await page.goto("/app/plan");
-  const lunch = page.locator("li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  const lunch = page.locator("ol > li", { has: page.getByText("Lunch", { exact: true }) }).first();
   const kcal = async () => Number((await lunch.getByText(/kcal ·/).last().innerText()).match(/([\d,]+) kcal/)![1].replace(",", ""));
 
   // Add a food to lunch.
@@ -207,7 +207,7 @@ test("make your own food and add it to a meal", async ({ page }) => {
   await expect(page.getByText("Mom's dal")).toBeVisible();
 
   await page.goto("/app/plan");
-  const lunch = page.locator("li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  const lunch = page.locator("ol > li", { has: page.getByText("Lunch", { exact: true }) }).first();
   await lunch.getByRole("button", { name: "+ Add food" }).click();
   await lunch.getByLabel("Add a food to this meal").fill("mom");
   await lunch.getByRole("button", { name: /Mom's dal/ }).click();
@@ -259,5 +259,54 @@ test("a weekly supplement is saved with its day", async ({ page }) => {
   expect([saved.every, saved.on]).toEqual(["week", 0]);
   await page.goto("/app/profile/supplements");
   await expect(page.getByText(/Every Sunday/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a new user gets a meal plan in 4 steps", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.removeItem("mbm:v1"); } });
+  await page.goto("/app");
+  await page.getByPlaceholder("Your first name").fill("Arjun");
+  await page.getByRole("button", { name: /Build muscle/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Male", exact: true }).click();
+  await page.locator("#onboarding-age").fill("28");
+  await page.locator("#onboarding-height").fill("178");
+  await page.locator("#onboarding-weight").fill("75");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Very active/ }).click();
+  await page.getByRole("button", { name: "Everything" }).click();
+  await page.getByRole("button", { name: "No allergies" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("kcal a day")).toBeVisible();
+  await page.getByRole("button", { name: "Make my plan" }).click();
+  // Straight to a plan: no second food screen.
+  await expect(page.getByText("Tell us what you eat")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "I ate this" })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile);
+  expect(saved.food.allergies).toEqual([]);
+  expect(saved.diet).toBe("omnivore");
+  expect(errors).toEqual([]);
+});
+
+test("Today's Next card logs the planned meal in one tap, and a past meal can be logged again", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const y = new Date(Date.now() - 86400000);
+  const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+  const oats = { name: "Oats", qty: "1 cup cooked", kcal: 166, protein: 6, carbs: 28, fat: 3.6, ref: "i:oats", refAmount: 44 };
+  const logs = { [yesterday]: [{ id: "y1", time: 1, meal: "breakfast", text: "oats", items: [oats] }] };
+  await page.addInitScript(seed, JSON.stringify(save({ logs, profile: { ...profile, diet: "vegetarian", food: anyFood } })));
+  await page.goto("/app");
+  const next = page.getByText(/^Next · /);
+  const first = await next.innerText();
+  await page.getByRole("button", { name: "I ate this" }).click();
+  await expect(next).not.toHaveText(first);
+  expect(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("mbm:v1")!).logs).flat().length)).toBe(2);
+
+  await page.getByRole("link", { name: "Add a meal" }).click();
+  await page.getByRole("button", { name: /^Oats/ }).click();
+  await expect(page.getByText("166 kcal").first()).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -68,6 +68,7 @@ export function SupplementNutrients({ value, unit, onChange }: { value?: Amounts
             className="col-span-3 justify-self-start rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">Add</button>
         </div>
       )}
+      {key && ["magnesium", "zinc", "calcium", "iron"].includes(key) && <p className="mt-2 text-xs text-muted">Enter the mineral itself. Labels often say something like &quot;magnesium glycinate 400 mg (elemental magnesium 80 mg)&quot;: enter 80.</p>}
       {key === "folate" && <p className="mt-2 text-xs text-muted">Labels usually say folic acid. Your body takes in more of it than folate from food, so we count it 1.7 times.</p>}
     </details>
   );

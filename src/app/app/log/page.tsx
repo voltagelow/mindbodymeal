@@ -9,7 +9,8 @@ import { dishFood, syncMyFoods } from "@/lib/meals";
 import { aiNotice } from "@/lib/aiNotice";
 import { hasNegative, unusualAmounts } from "@/lib/mealCheck";
 import { authHeader } from "@/lib/authHeader";
-import { mealForTime } from "@/lib/nutrition";
+import { dayKey, mealForTime } from "@/lib/nutrition";
+import { recentMeals } from "@/lib/recent";
 import { planEntryId, planItemOf } from "@/lib/dayPlan";
 import { DayPicker, dayFromUrl } from "@/components/DayPicker";
 import { BodyForm, ActivityForm } from "@/components/DayForms";
@@ -53,6 +54,7 @@ function Log({ query }: { query: string }) {
     return m && MEALS.includes(m) ? m : mealForTime();
   });
   const [items, setItems] = useState<FoodItem[] | null>(editing?.items ?? null);
+  const recent = recentMeals(logs, dayKey(), meal);
   const [source, setSource] = useState("");
   const [notes, setNotes] = useState<string[]>([]);
   const [open, setOpen] = useState<number | null>(null);
@@ -134,7 +136,7 @@ function Log({ query }: { query: string }) {
       <div className="flex flex-wrap gap-2">
         {MEALS.map((m) => (
           <button key={m} disabled={!!planItem} onClick={() => { setMeal(m); setAsking(false); }}
-            className={`rounded-full px-4 py-1.5 text-sm capitalize ${meal === m ? "bg-brand-600 text-white" : "bg-card ring-1 ring-line"}`}>{m}</button>
+            className={`min-h-11 rounded-full px-4 text-sm capitalize ${meal === m ? "bg-brand-600 text-white" : "bg-card ring-1 ring-line"}`}>{m}</button>
         ))}
       </div>
 
@@ -170,6 +172,23 @@ function Log({ query }: { query: string }) {
                 className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-400">+ {f.name}</button>
             ))}
           </div>
+        </div>
+      )}
+
+      {!items && !busy && !locked && recent.length > 0 && (
+        <div>
+          <p className="text-sm font-medium">Eat this again</p>
+          <ul className="mt-2 space-y-2">
+            {recent.map((r) => (
+              <li key={r.label}>
+                <button type="button" onClick={() => { setErr(""); setText(r.label); setItems(r.items); setSource(""); setNotes([]); }}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-brand-400">
+                  <span className="min-w-0 truncate">{r.label}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted">{r.kcal} kcal</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

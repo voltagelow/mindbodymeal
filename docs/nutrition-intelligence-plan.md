@@ -367,3 +367,26 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
 
   Plans without meat still fall a little short, and My Plan's protein ideas suggest foods to fill the gap. Building muscle (2 g per kg) and maintaining (1.6 g per kg) don't change.
 - **"Ask AI" is now "Ask".** AI is often off, and the basic answers aren't AI.
+
+### What the everyday-usability round built (after the user test)
+
+A test as a gym-goer on the live site scored the app 5.5 out of 10. This round fixes the problems that test found.
+
+- **Typed meals count for vitamins and minerals.** Before, a normal day typed in plain words showed "No data" for every nutrient: oats, whey and avocado had no recipe, and "mixed vegetables" wasn't known. Now they do, plus 13 more common foods, such as orange, broccoli, biryani and paratha. The test day now shows 13 of 16 goals.
+- **Whey counts once.** If protein powder is logged in a meal, ticking the whey supplement doesn't add it again.
+- **Onboarding is 4 steps.** Name and goal; body; activity, diet and allergies; targets. The work-hours step is gone, and diet and allergies are asked once. A new user reaches a meal plan in 13 taps instead of 19, and 4 screens instead of 8. Allergies still need an answer ("No allergies" is one tap), so no one gets a meal they're allergic to by skipping.
+- **Plans look like real food.**
+  - No meal twice in a day.
+  - At most 4 rotis in a meal.
+  - People who eat meat, fish or eggs get one of them in a main meal every day.
+  - They also get tofu less often.
+  - The "no onion" labels are gone from dish names.
+- **Today says what to do next.** A card shows the next planned meal with "I ate this" (one tap) and "I ate something else". When meals are done, it says how much protein is left. A tip names the day's biggest vitamin or mineral gap and a food that fills it.
+- **"Eat this again".** The logging screen lists recent meals from the last 14 days. One tap fills them in.
+- **Smaller fixes.**
+  - An "After workout" time for supplements.
+  - Buttons at least 44 px tall.
+  - The big number no longer uses fixed-width digits.
+  - A hint to enter the elemental amount for minerals.
+  - No repeated magnesium sentence.
+  - The landing page now leads with the meal plan.

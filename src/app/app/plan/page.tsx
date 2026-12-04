@@ -112,7 +112,7 @@ export default function Plan() {
         <div role="group" aria-label="Day to plan" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {week.map((d) => (
             <button key={d} type="button" onClick={() => { setDay(d); setOpen(null); setError(""); }} aria-pressed={d === day}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium ${d === day ? "border-brand-500 bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-line text-muted"}`}>
+              className={`min-h-11 shrink-0 rounded-full border px-3 text-sm font-medium ${d === day ? "border-brand-500 bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-line text-muted"}`}>
               {label(d)}
             </button>
           ))}

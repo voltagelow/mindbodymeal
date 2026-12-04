@@ -27,6 +27,7 @@ export function headline(rows: Row[]): string {
   const high = rows.filter((r) => r.status === "high").map((r) => lower(r.info.name));
   const parts = [low.length ? `Low in ${list(low.slice(0, 3))}${low.length > 3 ? ` and ${low.length - 3} more` : ""}.` : "", high.length ? `Too much ${list(high)}.` : ""].filter(Boolean);
   if (parts.length) return parts.join(" ");
+  if (rows.every((r) => r.status === "unknown")) return "We can't tell yet: too much of this food isn't in our list.";
   return rows.some((r) => r.status === "improve") ? "No big gaps. A few could be a little higher." : "You hit every goal we can measure.";
 }
 
@@ -38,7 +39,7 @@ export function GoalsSummary({ rows, caption, children }: { rows: Row[]; caption
     <div>
       <p className="text-sm text-muted">{caption}</p>
       <p className="mt-1 flex items-baseline gap-2">
-        <span className="text-5xl font-semibold tabular-nums">{good}</span>
+        <span className="text-5xl font-semibold">{good}</span>
         <span className="text-lg text-muted">of {rows.length} nutrient goals hit</span>
       </p>
       <p className="mt-2 font-medium">{headline(rows)}</p>
@@ -61,7 +62,12 @@ export function GoalsSummary({ rows, caption, children }: { rows: Row[]; caption
 }
 
 /** How far along the goal is: the bar is full at the target (or at the limit). */
-export function percentOf(r: Row) { return r.target ? Math.round((r.amount / r.target) * 100) : 0; }
+export function percentOf(r: Row) {
+  if (!r.target) return 0;
+  const pct = Math.round((r.amount / r.target) * 100);
+  // Just under the goal shouldn't read "100%" next to "Could improve".
+  return r.amount < r.target && pct >= 100 ? 99 : pct;
+}
 
 /** A short row with a bar. Tap it to see the details. */
 export function NutrientRow({ row: r, children }: { row: Row; children?: ReactNode }) {
@@ -103,7 +109,7 @@ export function NutrientRow({ row: r, children }: { row: Row; children?: ReactNo
             <p className="tabular-nums">
               Safe upper limit{r.info.ul!.supplementOnly ? " from supplements" : ""}: {fmt(r.info.ul!.amount)} {r.info.unit} a day.
               {r.info.ul!.note && ` ${r.info.ul!.note}`}
-              {r.info.ul!.supplementOnly && <span className="text-muted"> This limit is for supplements only, because food doesn&apos;t reach it.</span>}
+              {r.info.ul!.supplementOnly && !r.info.ul!.note && <span className="text-muted"> This limit is for supplements only, because food doesn&apos;t reach it.</span>}
             </p>
           )}
           <p className="text-muted">{r.info.why}{r.info.caution && ` ${r.info.caution}`}</p>

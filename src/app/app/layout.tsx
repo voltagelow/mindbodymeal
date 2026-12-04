@@ -259,9 +259,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">
         <div className="mb-4 flex justify-end gap-2 md:hidden">
-          <Link href="/app/profile/supplements" className="rounded-full border border-line px-3 py-1.5 text-sm">Supplements</Link>
-          {account.status === "guest" && <Link href="/signin" className="rounded-full border border-line px-3 py-1.5 text-sm">Sign in</Link>}
-          <Link href="/app/profile" className="rounded-full border border-line px-3 py-1.5 text-sm">Profile</Link>
+          <Link href="/app/profile/supplements" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Supplements</Link>
+          {account.status === "guest" && <Link href="/signin" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Sign in</Link>}
+          <Link href="/app/profile" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Profile</Link>
         </div>
         {syncUid && sync.message && <p role="alert" className="mb-4 rounded-xl border border-line bg-card p-3 text-sm text-protein">{sync.message}</p>}
         {syncUid && (sync.pending || sync.offline) && (

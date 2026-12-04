@@ -22,7 +22,7 @@ export function dayFromUrl(params: { get(name: string): string | null }): string
 export function DayPicker({ day, onChange }: { day: string; onChange: (day: string) => void }) {
   const today = dayKey();
   const min = shiftDay(today, 1 - SYNC_DAYS);
-  const btn = "h-9 w-9 rounded-full border border-line disabled:opacity-30";
+  const btn = "h-11 w-11 rounded-full border border-line disabled:opacity-30";
   return (
     <div className="flex items-center gap-2">
       <button type="button" aria-label="Previous day" disabled={day <= min} onClick={() => onChange(shiftDay(day, -1))} className={btn}>‹</button>

@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { actions } from "@/lib/store";
 import { demoState } from "@/lib/demo";
-import { DIET_LABELS, DIETS } from "@/lib/foodPrefs";
+import { ALLERGENS, DIET_LABELS, DIETS, type Allergen } from "@/lib/foodPrefs";
 import { targets, targetWarnings } from "@/lib/nutrition";
-import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "@/lib/types";
+import type { Activity, AvatarId, Diet, FoodPrefs, Gender, Goal, Macros, Profile, Supplement } from "@/lib/types";
 import { Logo } from "./Logo";
 import { Btn, Card, GhostBtn } from "./ui";
 
@@ -25,6 +25,9 @@ type ProfileDraft = {
   workStart: string;
   workEnd: string;
   supplements: Supplement[];
+  /** null until the person answers: no allergies is [], never assumed. */
+  allergies: Allergen[] | null;
+  food?: FoodPrefs;
 };
 
 interface OnboardingProps {
@@ -88,6 +91,8 @@ function draftFromProfile(profile?: Profile | null): ProfileDraft {
     workStart: profile?.workHours?.start ?? "",
     workEnd: profile?.workHours?.end ?? "",
     supplements: profile?.supplements ?? [],
+    allergies: profile?.food ? (profile.food.allergies as Allergen[]) : null,
+    food: profile?.food,
   };
 }
 
@@ -102,71 +107,78 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
   const currentTargets = suggested ? { ...suggested, ...profile?.targetOverrides } : null;
   const validTargets = isValidTargets(p.targetInputs);
 
+  const [editNumbers, setEditNumbers] = useState(!!initialProfile?.targetOverrides);
+  const pill = (on: boolean) => `rounded-full border px-4 py-2 text-sm ${on ? "border-brand-500 bg-brand-50 font-medium dark:bg-brand-700/20" : "border-line"}`;
+  const avatars = (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">Avatar</legend>
+      <div className="flex flex-wrap gap-2">
+        {AVATARS.map((avatar) => (
+          <button key={avatar.id} type="button" aria-label={avatar.label} aria-pressed={p.avatarId === avatar.id} onClick={() => up({ avatarId: avatar.id })}
+            className={`flex h-12 w-12 items-center justify-center rounded-full border text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${p.avatarId === avatar.id ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>
+            {avatar.icon}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  // Four short steps, then the plan. Supplements, work hours and the avatar can be set later in Profile.
   const steps = [
-    { title: "What should we call you?", valid: p.name.trim().length > 0, body: (
+    { title: "Your name and goal", valid: p.name.trim().length > 0 && p.goal !== null, body: (
       <div className="space-y-5">
         <label htmlFor="onboarding-name" className="block">
-          <span className="sr-only">Your first name</span>
+          <span className="mb-2 block text-sm font-medium">First name</span>
           <input id="onboarding-name" autoFocus required maxLength={50} value={p.name} onChange={(e) => up({ name: e.target.value })} placeholder="Your first name"
             className="w-full rounded-xl border border-line bg-bg px-4 py-3 text-lg outline-none focus:border-brand-500" />
         </label>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Choose an avatar</legend>
-          <div className="flex flex-wrap gap-2">
-            {AVATARS.map((avatar) => (
-              <button key={avatar.id} type="button" aria-label={avatar.label} aria-pressed={p.avatarId === avatar.id} onClick={() => up({ avatarId: avatar.id })}
-                className={`flex h-12 w-12 items-center justify-center rounded-full border text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${p.avatarId === avatar.id ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>
-                {avatar.icon}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted">Preset avatars only. No photo is uploaded or stored.</p>
-        </fieldset>
+        <div><h2 className="mb-2 text-sm font-medium">Main goal</h2><Choices opts={GOALS} value={p.goal} onPick={(goal) => up({ goal })} /></div>
+        {isEditing && avatars}
       </div>
     ) },
-    { title: "What's your main goal?", valid: p.goal !== null, body: <Choices opts={GOALS} value={p.goal} onPick={(goal) => up({ goal })} /> },
-    { title: "A few details", valid: isValidDetails(p), body: (
+    { title: "About you", valid: isValidDetails(p), body: (
       <div className="space-y-4">
-        <div role="group" aria-label="Gender used for the calorie estimate" className="grid grid-cols-2 gap-2">
+        <div role="group" aria-label="Sex, used for the calorie estimate" className="grid grid-cols-2 gap-2">
           {(["female", "male"] as const).map((sex) => (
             <button key={sex} type="button" aria-pressed={p.sex === sex} onClick={() => up({ sex })}
-              className={`rounded-xl border px-4 py-3 capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${p.sex === sex ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>{sex}</button>
+              className={`rounded-xl border px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${p.sex === sex ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>{sex === "male" ? "Male" : "Female"}</button>
           ))}
         </div>
-        <p className="-mt-2 text-xs text-muted">Used only to estimate energy needs. Your targets remain editable.</p>
+        <p className="-mt-2 text-xs text-muted">Only used to estimate how many calories you burn.</p>
         <Num id="onboarding-age" label="Age" unit="years" value={p.age} min={18} max={120} step={1} onChange={(age) => up({ age })} />
         {p.age !== "" && Number(p.age) < 18 && <p role="alert" className="text-sm text-red-700 dark:text-red-200">Personalized nutrition targets are available for adults 18 and over.</p>}
         <Num id="onboarding-height" label="Height" unit="cm" value={p.heightCm} min={100} max={250} step={0.1} onChange={(heightCm) => up({ heightCm })} />
         <Num id="onboarding-weight" label="Weight" unit="kg" value={p.weightKg} min={30} max={350} step={0.1} onChange={(weightKg) => up({ weightKg })} />
       </div>
     ) },
-    { title: "Movement and food", valid: p.activity !== null && p.diet !== null, body: (
+    { title: "How you move and eat", valid: p.activity !== null && p.diet !== null && p.allergies !== null, body: (
       <div className="space-y-5">
         <div><h2 className="mb-2 text-sm font-medium">How active are you?</h2><Choices opts={ACTS} value={p.activity} onPick={(activity) => up({ activity })} /></div>
-        <div><h2 className="mb-2 text-sm font-medium">Any diet preference?</h2><Choices opts={DIET_OPTIONS} value={p.diet} onPick={(diet) => up({ diet })} cols /></div>
-      </div>
-    ) },
-    { title: "Your routine (optional)", valid: isValidRoutine(p), body: (
-      <div className="space-y-5">
+        <div><h2 className="mb-2 text-sm font-medium">What do you eat?</h2><Choices opts={DIET_OPTIONS} value={p.diet} onPick={(diet) => up({ diet })} cols /></div>
         <fieldset>
-          <legend className="text-sm font-medium">Usual work or office hours</legend>
-          <div className="mt-2 grid grid-cols-2 gap-3">
-            <label className="text-sm">Start
-              <input type="time" value={p.workStart} onChange={(e) => up({ workStart: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2" />
-            </label>
-            <label className="text-sm">End
-              <input type="time" value={p.workEnd} onChange={(e) => up({ workEnd: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2" />
-            </label>
+          <legend className="mb-2 text-sm font-medium">Any food allergies?</legend>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={p.allergies?.length === 0} onClick={() => up({ allergies: [] })} className={pill(p.allergies?.length === 0)}>No allergies</button>
+            {(Object.keys(ALLERGENS) as Allergen[]).map((a) => {
+              const on = !!p.allergies?.includes(a);
+              return <button key={a} type="button" aria-pressed={on} onClick={() => up({ allergies: on ? p.allergies!.filter((x) => x !== a) : [...(p.allergies ?? []), a] })} className={pill(on)}>{ALLERGENS[a]}</button>;
+            })}
           </div>
-          <p className="mt-2 text-xs text-muted">Leave both blank if they don&apos;t apply. Saved for future meal-timing personalization.</p>
+          <p className="mt-2 text-xs text-muted">We leave out meals known to contain these. Our allergy labels haven&apos;t been checked by a dietitian, so always check labels too.</p>
         </fieldset>
       </div>
     ) },
-    { title: `Your daily targets, ${p.name || "friend"}`, valid: !!currentTargets && validTargets, body: (
+    { title: `Your daily targets, ${p.name.trim() || "friend"}`, valid: !!currentTargets && validTargets, body: (
       <div>
-        {currentTargets && (
+        {currentTargets && !editNumbers && (
+          <div>
+            <p className="text-3xl font-semibold tabular-nums">{currentTargets.kcal.toLocaleString()} <span className="text-base font-normal text-muted">kcal a day</span></p>
+            <p className="mt-1 text-lg tabular-nums"><strong>{currentTargets.protein} g</strong> protein · {currentTargets.carbs} g carbs · {currentTargets.fat} g fat</p>
+            <p className="mt-3 text-sm text-muted">Next, we&apos;ll make a meal plan that fits these numbers. You can change them any time in My Plan.</p>
+            <button type="button" onClick={() => setEditNumbers(true)} className="mt-3 text-sm font-medium text-brand-600">Change numbers</button>
+          </div>
+        )}
+        {currentTargets && editNumbers && (
           <div className="grid grid-cols-2 gap-3">
             {MACRO_FIELDS.map(({ key, label, unit, min, max }) => (
               <label key={key} className="rounded-xl bg-bg p-3">
@@ -182,11 +194,11 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
             ))}
           </div>
         )}
-        {p.targetInputs && Object.values(p.targetInputs).some(Boolean) && (
+        {editNumbers && Object.values(p.targetInputs).some(Boolean) && (
           <button type="button" onClick={() => up({ targetInputs: { kcal: "", protein: "", carbs: "", fat: "" } })}
             className="mt-3 text-sm font-medium text-brand-600 hover:text-brand-700">Use suggested targets</button>
         )}
-        <p className="mt-4 text-xs text-muted">Suggested using the Mifflin-St Jeor equation. A starting point, not medical advice. Adjust any value to suit your needs.</p>
+        <p className="mt-4 text-xs text-muted">Worked out from your details with the Mifflin-St Jeor equation. A starting point, not medical advice.</p>
         {profile && targetWarnings(profile).map((w) => <p key={w} role="alert" className="mt-3 rounded-xl border border-protein p-3 text-sm">{w}</p>)}
         {!validTargets && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-200">Check targets: calories 1,000–5,000; protein 0–400 g; carbs 0–800 g; fat 0–300 g.</p>}
       </div>
@@ -227,7 +239,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
               ? <button onClick={() => actions.startDemo(demoState())} className="text-sm text-muted underline underline-offset-4 hover:text-fg">Skip, use demo data</button>
               : <span />}
         <Btn disabled={!s.valid || saving} onClick={() => (last ? void save() : (setError(""), setStep(step + 1)))}>
-          {saving ? "Saving…" : last ? (isEditing ? "Save changes" : "Create profile") : "Continue"}
+          {saving ? "Saving…" : last ? (isEditing ? "Save changes" : "Make my plan") : "Continue"}
         </Btn>
       </div>
     </div>
@@ -319,6 +331,8 @@ function toProfile(p: ProfileDraft): Profile | null {
     ...(p.gender ? { gender: p.gender } : {}),
     ...(p.workStart && p.workEnd ? { workHours: { start: p.workStart, end: p.workEnd } } : {}),
     ...(p.supplements.length ? { supplements: p.supplements.map((item) => ({ ...item, name: item.name.trim() })) } : {}),
+    // Diet and allergies answered here, so meals can be planned straight away.
+    ...(p.allergies ? { food: { avoid: [], regions: [], unavailable: [], ...p.food, allergies: p.allergies } } : {}),
   };
   const suggested = targets(profile);
   const targetOverrides = Object.fromEntries(MACRO_FIELDS.flatMap(({ key, min, max }) => {

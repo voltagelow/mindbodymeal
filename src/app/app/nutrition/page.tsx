@@ -92,6 +92,12 @@ export default function Nutrition() {
         <>
           <Card className="!p-4">
             <GoalsSummary rows={rows} caption={view === "week" ? "Your plan, average of the next 7 days" : view === "today" ? "Today's plan" : "What you ate, daily average"} />
+            {view === "eaten" && noRecipe.length > 0 && (
+              <p className="mt-3 rounded-xl bg-bg p-3 text-sm">
+                We count these only for calories, because they aren&apos;t in our food list: {noRecipe.slice(0, 6).join(", ")}{noRecipe.length > 6 ? " and more" : ""}.
+                {" "}<Link href="/app/profile/foods" className="font-medium text-brand-600">Add one as your own food</Link> to count its vitamins and minerals.
+              </p>
+            )}
           </Card>
 
           {GROUPS.map((g) => {

@@ -1,4 +1,5 @@
 "use client";
+import { proteinPowderLogged } from "@/lib/dayData";
 import Link from "next/link";
 import { useState } from "react";
 import { actions } from "@/lib/store";
@@ -6,6 +7,7 @@ import { isOwnItem, matchChecks, planEntryId, type PlanItem } from "@/lib/dayPla
 import type { Check, DayRecord, Entry, MealType } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { MealCalories } from "@/components/MealCalories";
+import { markPlanItem } from "@/components/markPlanItem";
 import { Card } from "@/components/ui";
 
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
@@ -32,12 +34,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
   function mark(item: PlanItem, status: Check["status"], text = "") {
     setError("");
     try {
-      const entryId = planEntryId(day, item.id);
-      if (item.meal && item.foods) {
-        if (status === "done") actions.addEntry({ id: entryId, time: Date.now(), meal: item.meal, text: item.title, items: item.foods }, day);
-        else actions.removeEntry(entryId, day);
-      }
-      actions.patchDay({ checks: { [item.id]: { status, title: item.title.slice(0, 120), at: Date.now(), ...(status === "done" && item.supplement?.protein !== undefined ? { protein: item.supplement.protein, kcal: item.supplement.kcal ?? 0 } : {}), ...(text.trim() ? { note: text.trim().slice(0, 200) } : {}) } } }, day);
+      markPlanItem(day, item, status, text);
       setAsking(null); setNote(""); setConfirming(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); }
   }
@@ -50,7 +47,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
   }
 
   const finished = Object.keys(byItem).length;
-  const pill = "rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-400";
+  const pill = "min-h-11 rounded-full border border-line px-4 text-sm hover:border-brand-400";
 
   return (
     <section className="space-y-3">
@@ -76,6 +73,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
                 {!check && item.kcal && <p className="text-xs text-muted">≈ {item.kcal} kcal planned</p>}
                 {item.meal && <MealCalories entries={entries} meal={item.meal} day={day} onRemove={onRemove} />}
                 {item.supplement?.protein !== undefined && <p className="text-xs text-muted">{[item.supplement.protein ? `${item.supplement.protein} g protein` : "", item.supplement.kcal ? `${item.supplement.kcal} kcal` : ""].filter(Boolean).join(" · ")}</p>}
+                {!!item.supplement?.protein && proteinPowderLogged(entries) > 0 && <p className="text-xs text-muted">You logged protein powder in a meal, so we count it once.</p>}
                 {check?.note && <p className="text-sm text-muted">{check.note}</p>}
               </div>
               {check && (
@@ -89,7 +87,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
               <div role="alert" className="mt-3 rounded-xl bg-bg p-3 text-sm">
                 <p>You already added food for this meal. Add the planned meal to it, or replace what you added?</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => mark(item, "done")} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white">Add to it</button>
+                  <button type="button" onClick={() => mark(item, "done")} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm text-white">Add to it</button>
                   <button type="button" onClick={() => replace(item)} className={pill}>Replace it</button>
                   <button type="button" onClick={() => setConfirming(null)} className={pill}>Cancel</button>
                 </div>
@@ -97,7 +95,7 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
             )}
             {!check && confirming !== item.id && asking?.id !== item.id && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" aria-label={`Done: ${item.title}`} onClick={() => done(item)} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700">Done</button>
+                <button type="button" aria-label={`Done: ${item.title}`} onClick={() => done(item)} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm text-white hover:bg-brand-700">Done</button>
                 {item.meal
                   ? <Link href={`/app/log?meal=${item.meal}&day=${day}&plan=${item.id}`} className={pill}>Changed</Link>
                   : <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "changed" }); }} className={pill}>Changed</button>}

@@ -7,6 +7,7 @@ export const SUPPLEMENT_TIMING_LABELS: Record<SupplementTiming, string> = {
   "with-meal": "With a meal",
   afternoon: "Afternoon",
   "before-workout": "Before workout",
+  "after-workout": "After workout",
   evening: "Evening",
   bedtime: "Night / bedtime",
   unsure: "Not sure",
@@ -180,7 +181,7 @@ export const STACK_GROUPS = [
   { id: "afternoon", label: "Afternoon", icon: "sun", timings: ["afternoon"] },
   { id: "evening", label: "Evening", icon: "sunset", timings: ["evening"] },
   { id: "night", label: "Night", icon: "moon", timings: ["bedtime"] },
-  { id: "around", label: "Around meals or workouts", icon: "meal", timings: ["empty-stomach", "with-meal", "before-workout"] },
+  { id: "around", label: "Around meals or workouts", icon: "meal", timings: ["empty-stomach", "with-meal", "before-workout", "after-workout"] },
   { id: "unsure", label: "Choose a time", icon: "supplement", timings: ["unsure"] },
 ] as const satisfies { id: string; label: string; icon: string; timings: SupplementTiming[] }[];
 export type StackGroup = (typeof STACK_GROUPS)[number]["id"];
@@ -208,6 +209,7 @@ export function readDirections(text: string): LabelInfo | null {
   else {
     if (/morning/.test(main)) times.push("morning");
     if (/before (?:a |your )?work-?out/.test(main)) times.push("before-workout");
+    if (/(?:after|post) ?-?(?:a |your )?work-?out/.test(main)) times.push("after-workout");
     if (/evening/.test(main)) times.push("evening");
     if (/bed|sleep/.test(main)) times.push("bedtime");
   }

@@ -35,7 +35,8 @@ export const INGREDIENTS = {
   beans: I("Green beans", [28, 2, 4.3, 0.3]), peas: I("Green peas", [81, 7.2, 12.5, 0.3], { alias: "matar" }), capsicum: I("Capsicum", [22, 1.2, 3.5, 0.4], { alias: "shimla mirch bell pepper" }),
   bhindi: I("Bhindi", [30, 2.1, 4.5, 0.3], { alias: "okra ladyfinger" }), lauki: I("Lauki", [14, 0.6, 2.6, 0.1], { alias: "bottle gourd dudhi" }), baingan: I("Brinjal", [25, 1.4, 4, 0.3], { j: false, alias: "baingan eggplant" }),
   cabbage: I("Cabbage", [22, 1.4, 3.6, 0.1], { alias: "patta gobi" }), cucumber: I("Cucumber", [16, 0.8, 2.8, 0.1], { alias: "kheera" }), pumpkin: I("Pumpkin", [25, 1, 5, 0.2], { alias: "kaddu" }),
-  mushroom: I("Mushroom", [25, 3.1, 3, 0.3], { j: false }), banana: I("Banana", [105, 1.3, 24, 0.3], { alias: "kela" }), apple: I("Apple", [60, 0.3, 13.5, 0.4], { alias: "seb" }),
+  mushroom: I("Mushroom", [25, 3.1, 3, 0.3], { j: false }), banana: I("Banana", [105, 1.3, 24, 0.3], { alias: "kela" }), avocado: I("Avocado", [160, 2, 8.5, 14.7]),
+  whey: I("Whey protein powder", [352, 78, 6.3, 1.6], { k: "dairy", a: ["milk"] }), apple: I("Apple", [60, 0.3, 13.5, 0.4], { alias: "seb" }),
   guava: I("Guava", [55, 1.4, 11, 0.4], { alias: "amrood" }), papaya: I("Papaya", [32, 0.5, 7.2, 0.1], { alias: "papita" }), makhana: I("Makhana", [350, 9.7, 76, 0.5], { alias: "fox nut lotus seed" }),
   sabudana: I("Sabudana", [350, 0.2, 87, 0.2], { j: false, alias: "tapioca sago" }), mustard: I("Mustard seeds", [500, 20, 24, 38], { a: ["mustard"], alias: "rai sarson" }),
   hing: I("Hing", [300, 4, 68, 1], { a: ["gluten"], alias: "asafoetida" }), tamarind: I("Tamarind", [240, 2.8, 58, 0.6], { alias: "imli" }),
@@ -65,29 +66,30 @@ const D = (name: string, unit: string, step: number, max: number, recipe: string
 });
 
 export const DISHES: Record<string, Dish> = {
-  roti: D("Roti", "piece", 1, 5, "atta:30", "jowar_roti bajra_roti ragi_roti rice"), jowar_roti: D("Jowar roti", "piece", 1, 5, "jowar:35", "bajra_roti roti rice"),
-  bajra_roti: D("Bajra roti", "piece", 1, 5, "bajra:35", "jowar_roti roti rice"), ragi_roti: D("Ragi roti", "piece", 1, 5, "ragi:35", "jowar_roti roti rice"),
+  roti: D("Roti", "piece", 1, 4, "atta:30", "jowar_roti bajra_roti ragi_roti rice"), jowar_roti: D("Jowar roti", "piece", 1, 4, "jowar:35", "bajra_roti roti rice"),
+  bajra_roti: D("Bajra roti", "piece", 1, 4, "bajra:35", "jowar_roti roti rice"), ragi_roti: D("Ragi roti", "piece", 1, 4, "ragi:35", "jowar_roti roti rice"),
   rice: D("Rice", "katori", 0.5, 4, "rice:45", "roti jowar_roti daliya_plain"), daliya_plain: D("Plain daliya", "katori", 0.5, 4, "daliya:45", "rice roti"),
   dal: D("Toor dal", "katori", 0.5, 3, "toor:30 oil:4 tomato:20 onion:15 garlic:2 hing:0.1", "moong_dal masoor_dal plain_dal"), moong_dal: D("Moong dal", "katori", 0.5, 3, "moong:30 oil:4 tomato:20 ginger:2", "dal masoor_dal plain_dal"),
-  masoor_dal: D("Masoor dal", "katori", 0.5, 3, "masoor:30 oil:4 onion:15 tomato:20 garlic:2", "dal moong_dal plain_dal"), plain_dal: D("Moong dal, no onion or ginger", "katori", 0.5, 3, "moong:30 oil:4 tomato:25 chilli:2", "moong_dal dal"),
+  masoor_dal: D("Masoor dal", "katori", 0.5, 3, "masoor:30 oil:4 onion:15 tomato:20 garlic:2", "dal moong_dal plain_dal"), plain_dal: D("Plain moong dal", "katori", 0.5, 3, "moong:30 oil:4 tomato:25 chilli:2", "moong_dal dal"),
   chana_dal: D("Chana dal with lauki", "katori", 0.5, 3, "chana_dal:30 lauki:50 oil:4 tomato:20", "plain_dal dal"), sambar: D("Sambar", "katori", 0.5, 3, "toor:20 carrot:15 beans:20 tomato:20 tamarind:3 oil:3 mustard:0.5 hing:0.1", "dal plain_dal"),
   rajma: D("Rajma", "katori", 0.5, 3, "rajma:40 onion:30 tomato:40 oil:6 garlic:2 ginger:2", "chole lobia kala_chana"), chole: D("Chole", "katori", 0.5, 3, "kabuli:40 onion:30 tomato:40 oil:6 garlic:2 ginger:2", "rajma kala_chana lobia"),
-  lobia: D("Lobia", "katori", 0.5, 3, "lobia:40 onion:20 tomato:40 oil:5 garlic:2", "rajma chole kala_chana"), kala_chana: D("Kala chana, no onion", "katori", 0.5, 3, "black_chana:40 tomato:40 oil:5 chilli:2", "chole rajma"),
+  lobia: D("Lobia", "katori", 0.5, 3, "lobia:40 onion:20 tomato:40 oil:5 garlic:2", "rajma chole kala_chana"), kala_chana: D("Kala chana", "katori", 0.5, 3, "black_chana:40 tomato:40 oil:5 chilli:2", "chole rajma"),
   kadhi: D("Kadhi", "katori", 0.5, 3, "curd:80 besan:12 oil:4 mustard:0.5 hing:0.1", "dal plain_dal"), curd: D("Curd", "katori", 0.5, 3, "curd:150", "chaas raita sprout_chaat"), chaas: D("Chaas", "glass", 0.5, 3, "curd:80", "curd raita"), raita: D("Cucumber raita", "katori", 0.5, 3, "curd:120 cucumber:40", "curd salad chaas"),
   salad: D("Cucumber tomato salad", "katori", 0.5, 2, "cucumber:60 tomato:40", "raita cabbage"),
   palak_paneer: D("Palak paneer", "katori", 0.5, 3, "paneer:60 spinach:100 tomato:20 oil:5 garlic:2 onion:15", "palak_tofu paneer_bhurji"), palak_tofu: D("Palak tofu", "katori", 0.5, 3, "tofu:90 spinach:100 tomato:20 oil:5 garlic:2 onion:15", "palak_paneer soya_curry"),
-  paneer_bhurji: D("Paneer bhurji", "katori", 0.5, 3, "paneer:80 onion:25 tomato:30 capsicum:20 oil:5", "tofu_bhurji egg_bhurji jain_paneer"), jain_paneer: D("Paneer capsicum, no onion", "katori", 0.5, 3, "paneer:80 capsicum:50 tomato:40 oil:5", "tofu_capsicum"), tofu_capsicum: D("Tofu capsicum, no onion", "katori", 0.5, 3, "tofu:110 capsicum:50 tomato:40 oil:6", "jain_paneer"),
+  paneer_bhurji: D("Paneer bhurji", "katori", 0.5, 3, "paneer:80 onion:25 tomato:30 capsicum:20 oil:5", "tofu_bhurji egg_bhurji jain_paneer"), jain_paneer: D("Paneer capsicum", "katori", 0.5, 3, "paneer:80 capsicum:50 tomato:40 oil:5", "tofu_capsicum"), tofu_capsicum: D("Tofu capsicum", "katori", 0.5, 3, "tofu:110 capsicum:50 tomato:40 oil:6", "jain_paneer"),
   tofu_bhurji: D("Tofu bhurji", "katori", 0.5, 3, "tofu:110 onion:25 tomato:30 capsicum:20 oil:6", "paneer_bhurji egg_bhurji"), egg_bhurji: D("Egg bhurji", "katori", 0.5, 2, "egg:100 onion:30 tomato:25 oil:5", "paneer_bhurji tofu_bhurji"),
   soya_curry: D("Soya chunks curry", "katori", 0.5, 3, "soya:30 onion:30 tomato:40 oil:6 garlic:2 ginger:2", "paneer_bhurji chole"),
+  mix_veg: D("Mixed veg sabzi", "katori", 0.5, 2, "potato:35 carrot:30 beans:30 peas:25 gobi:30 onion:15 tomato:20 oil:6", "aloo_gobi bhindi cabbage beans_poriyal"),
   aloo_gobi: D("Aloo gobi", "katori", 0.5, 2, "potato:60 gobi:80 oil:6 onion:20", "bhindi cabbage beans_poriyal lauki"), bhindi: D("Bhindi sabzi", "katori", 0.5, 2, "bhindi:110 oil:6 onion:20", "cabbage aloo_gobi lauki"), cabbage: D("Cabbage and peas", "katori", 0.5, 2, "cabbage:100 peas:30 oil:5", "lauki beans_poriyal"),
   lauki: D("Lauki sabzi", "katori", 0.5, 2, "lauki:150 tomato:30 oil:5", "cabbage pumpkin"), pumpkin: D("Pumpkin sabzi", "katori", 0.5, 2, "pumpkin:140 oil:5", "lauki cabbage"), baingan: D("Baingan bharta", "katori", 0.5, 2, "baingan:150 onion:25 tomato:30 oil:6 garlic:2", "bhindi lauki"),
   beans_poriyal: D("Beans poriyal", "katori", 0.5, 2, "beans:100 coconut:10 oil:4 mustard:0.5", "cabbage lauki"), methi_aloo: D("Aloo methi", "katori", 0.5, 2, "potato:70 methi:80 oil:6 garlic:2", "bhindi cabbage"), mushroom: D("Mushroom matar", "katori", 0.5, 2, "mushroom:100 peas:40 onion:25 tomato:30 oil:6 garlic:2", "cabbage aloo_gobi"),
   chicken_curry: D("Chicken curry", "katori", 0.5, 3, "chicken:110 onion:40 tomato:40 oil:7 garlic:3 ginger:3", "egg_curry fish_curry soya_curry"), tandoori_chicken: D("Tandoori chicken", "piece", 1, 4, "chicken:90 curd:20 oil:3 garlic:2 ginger:2", "chicken_curry keema"), keema: D("Mutton keema", "katori", 0.5, 2, "mutton:100 onion:40 tomato:30 peas:20 oil:5 garlic:3 ginger:3", "chicken_curry soya_curry"),
   fish_curry: D("Rohu fish curry", "katori", 0.5, 3, "rohu:110 onion:30 tomato:30 oil:7 mustard:2 garlic:2", "chicken_curry egg_curry"), prawn_curry: D("Prawn coconut curry", "katori", 0.5, 3, "prawn:110 coconut:20 onion:30 tomato:20 oil:5 garlic:2", "fish_curry"), egg_curry: D("Egg curry", "katori", 0.5, 2, "egg:100 onion:40 tomato:40 oil:6 garlic:2 ginger:2", "paneer_bhurji soya_curry"),
-  poha: D("Vegetable poha", "plate", 0.5, 2.5, "poha:50 onion:25 peas:20 peanut:8 oil:6 mustard:0.5", "upma jain_poha"), jain_poha: D("Poha with peas, no onion", "plate", 0.5, 2.5, "poha:50 peas:30 capsicum:20 oil:6 lemon:5", "daliya_veg"), upma: D("Vegetable upma", "plate", 0.5, 2.5, "rava:50 onion:20 carrot:15 beans:15 oil:6 mustard:0.5 urad:3", "poha daliya_veg"), daliya_veg: D("Vegetable daliya", "katori", 0.5, 3, "daliya:40 peas:25 beans:20 tomato:20 oil:4", "jain_poha upma"),
+  poha: D("Vegetable poha", "plate", 0.5, 2.5, "poha:50 onion:25 peas:20 peanut:8 oil:6 mustard:0.5", "upma jain_poha"), jain_poha: D("Poha with peas", "plate", 0.5, 2.5, "poha:50 peas:30 capsicum:20 oil:6 lemon:5", "daliya_veg"), upma: D("Vegetable upma", "plate", 0.5, 2.5, "rava:50 onion:20 carrot:15 beans:15 oil:6 mustard:0.5 urad:3", "poha daliya_veg"), daliya_veg: D("Vegetable daliya", "katori", 0.5, 3, "daliya:40 peas:25 beans:20 tomato:20 oil:4", "jain_poha upma"),
   idli: D("Idli", "piece", 1, 6, "rice:20 urad:8", "dosa uttapam"), dosa: D("Plain dosa", "piece", 1, 4, "rice:30 urad:10 oil:3", "idli uttapam pesarattu moong_chilla"), pesarattu: D("Pesarattu", "piece", 1, 4, "moong:35 rice:5 oil:3 ginger:2 chilli:2", "dosa moong_chilla"), uttapam: D("Vegetable uttapam", "piece", 1, 3, "rice:40 urad:13 onion:20 tomato:20 oil:4", "dosa idli"),
   coconut_chutney: D("Coconut chutney", "tablespoon", 1, 3, "coconut:12 chana_dal:2 mustard:0.2", "tomato_chutney"), tomato_chutney: D("Tomato chutney", "tablespoon", 1, 3, "tomato:30 oil:1 chilli:1", "coconut_chutney"),
-  besan_chilla: D("Besan chilla", "piece", 1, 4, "besan:30 onion:15 tomato:15 oil:3", "moong_chilla plain_chilla"), moong_chilla: D("Moong dal chilla", "piece", 1, 4, "moong:30 ginger:1 chilli:1 oil:3", "besan_chilla plain_chilla"), plain_chilla: D("Besan chilla, no onion", "piece", 1, 4, "besan:30 tomato:20 oil:3", "besan_chilla moong_chilla"),
+  besan_chilla: D("Besan chilla", "piece", 1, 4, "besan:30 onion:15 tomato:15 oil:3", "moong_chilla plain_chilla"), moong_chilla: D("Moong dal chilla", "piece", 1, 4, "moong:30 ginger:1 chilli:1 oil:3", "besan_chilla plain_chilla"), plain_chilla: D("Plain besan chilla", "piece", 1, 4, "besan:30 tomato:20 oil:3", "besan_chilla moong_chilla"),
   paratha: D("Plain paratha", "piece", 1, 3, "atta:40 oil:5", "roti aloo_paratha"), aloo_paratha: D("Aloo paratha", "piece", 1, 3, "atta:45 potato:60 oil:6", "paratha methi_thepla"), methi_thepla: D("Methi thepla", "piece", 1, 4, "atta:30 besan:5 methi:20 oil:4", "paratha roti"),
   omelette: D("Two-egg masala omelette", "serving", 0.5, 2, "egg:100 onion:20 tomato:15 oil:4", "egg_bhurji besan_chilla"), boiled_egg: D("Boiled egg", "egg", 1, 4, "egg:50", "omelette egg_bhurji"), toast: D("Brown bread toast", "slice", 1, 4, "bread:28", "roti"),
   oats_milk: D("Oats with milk and banana", "bowl", 0.5, 2.5, "oats:40 milk:150 banana:50", "oats_soy"), oats_soy: D("Oats with soy milk and banana", "bowl", 0.5, 2.5, "oats:40 soy_milk:150 banana:50", "oats_milk"), ragi_porridge: D("Ragi porridge with jaggery", "bowl", 0.5, 2.5, "ragi:35 jaggery:10", "oats_soy oats_milk"), sabudana: D("Sabudana khichdi", "plate", 0.5, 2, "sabudana:50 peanut:15 potato:30 oil:6", "poha"),
@@ -290,7 +292,17 @@ export function allowedMeals(type: MealType, who: Eater): Meal[] {
 }
 
 /** Uses a saved swap only while it still suits the person. Null means nothing in the list is suitable. */
-export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: number, swap?: MealSwap, notId?: string, goalProtein?: number): PlannedMeal | null {
+/** Whether any of these dishes has tofu. Few Indian homes cook it, so only vegans get it often. */
+export const hasTofu = (dishes: string[]) => dishes.some((d) => DISHES[d]?.parts.some(([i]) => i === "tofu"));
+
+/** Whether any of these dishes has meat, fish or egg in it. */
+export const hasAnimalFood = (dishes: string[]) => dishes.some((d) => DISHES[d]?.parts.some(([i]) => ["meat", "fish", "egg"].includes(INGREDIENTS[i as IngredientId]?.kind)));
+
+/**
+ * Picks a meal for one slot of the day.
+ * avoid: meal ids already used that day. prefer: meals to choose from first, if at least 3 of them fit.
+ */
+export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: number, swap?: MealSwap, avoid?: string | string[], goalProtein?: number, prefer: ((dishes: string[]) => boolean)[] = []): PlannedMeal | null {
   if (swap) {
     const meal = MEALS.find((m) => m.id === swap.meal && m.types.includes(type));
     const parts = swap.parts ?? {};
@@ -299,7 +311,14 @@ export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: num
   const all = allowedMeals(type, who);
   const local = all.filter((m) => m.region === "X" || who.food.regions.includes(m.region));
   let pool = who.food.regions.length && local.length >= 3 ? local : all;
-  if (pool.length > 1) pool = pool.filter((m) => m.id !== notId);
+  const skip = [avoid ?? []].flat();
+  const fresh = pool.filter((m) => !skip.includes(m.id));
+  if (fresh.length) pool = fresh;
+  // Each wish narrows the choice, as long as at least 3 meals are left.
+  for (const wish of prefer) {
+    const liked = pool.filter((m) => wish(m.dishes.map(([d]) => d)));
+    if (liked.length >= 3) pool = liked;
+  }
   if (!pool.length) return null;
   if (!goalProtein) return sizeMeal(pool[seed % pool.length], goalKcal);
   // Keep the meals that fit the calorie and protein goals best, and still vary the day.

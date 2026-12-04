@@ -75,6 +75,8 @@ MAP = {
     "pumpkin": (168448, "exact", ""),
     "mushroom": (169251, "exact", ""),
     "banana": (173944, "exact", ""),
+    "avocado": (171705, "exact", ""),
+    "whey": (173180, "similar", "Whey protein powder in general; brands differ."),
     "apple": (171688, "exact", ""),
     "guava": (173044, "exact", ""),
     "papaya": (169926, "exact", ""),

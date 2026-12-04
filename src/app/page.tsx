@@ -3,9 +3,9 @@ import { Logo } from "@/components/Logo";
 import { DeveloperInfo } from "@/components/DeveloperInfo";
 
 const STEPS = [
-  ["Sign in with your email", "We send you a link. There's no password to remember."],
-  ["Tell us your goal", "Answer a few quick questions to get your daily targets."],
-  ["Say what you ate", "Tap the mic, talk, and your calories are added up."],
+  ["Tell us your goal", "Four quick steps: your goal, your body, how you move and what you eat."],
+  ["Get your meal plan", "Indian meals sized to your calories and protein, checked for vitamins and minerals. Swap anything you don't like."],
+  ["Log in seconds", "Say or type what you ate, or tap one button when you eat what was planned."],
 ];
 
 export default function Home() {
@@ -22,10 +22,10 @@ export default function Home() {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:grid-cols-2 md:pt-20">
         <div>
           <h1 className="text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
-            Say what you ate.<br /><span className="text-brand-600">We&apos;ll handle the numbers.</span>
+            Your meal plan, ready in a minute.<br /><span className="text-brand-600">Built for your goal.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted">
-            Track meals with your voice and get a simple daily plan for food and exercise.
+            Indian meals that fit your calories and protein, with vitamins and minerals checked. Log what you eat by voice or text.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/signin" className="rounded-full bg-brand-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-700">Sign in or sign up</Link>

@@ -1,6 +1,6 @@
 import type { Check, DayRecord, FoodItem, MealType, Profile, Supplement, SupplementTiming } from "./types";
 import { dayKey, targets } from "./nutrition.ts";
-import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, syncMyFoods, type PlannedMeal } from "./meals.ts";
+import { dishAllowed, dishFood, hasAnimalFood, hasTofu, MEAL_SHARE, pickMeal, syncMyFoods, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
 import { improvePlan } from "./nutrition/suggest.ts";
 import type { FromSupplements } from "./nutrition/analyse.ts";
@@ -98,19 +98,31 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
     .reduce((n, s) => n + (servingNutrition(s)?.[key] ?? 0) * timesOf(s).length, 0);
   const goal = (type: MealType) => Math.max(0, t.kcal - fromSupplements("kcal")) * MEAL_SHARE[type];
   const proteinGoal = (type: MealType) => Math.max(0, t.protein - fromSupplements("protein")) * MEAL_SHARE[type];
-  const pick = (type: MealType, notId?: string) => profile.food
-    ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type], notId, proteinGoal(type)) : null;
+  // Few Indian homes cook tofu. People who eat meat, fish or eggs have other protein, so they get it less.
+  const noTofu = ["omnivore", "pescatarian", "eggetarian"].includes(profile.diet) ? [(d: string[]) => !hasTofu(d)] : [];
+  const pick = (type: MealType, avoid: (PlannedMeal | null)[] = [], wishes: ((dishes: string[]) => boolean)[] = []) => profile.food
+    ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type],
+      avoid.flatMap((m) => (m ? [m.id] : [])), proteinGoal(type), [...wishes, ...noTofu]) : null;
+  // People who eat meat, fish or eggs get them in at least one main meal a day.
+  const eatsAnimal = ["omnivore", "pescatarian", "eggetarian"].includes(profile.diet);
+  const animal = (m: PlannedMeal | null) => !!m && hasAnimalFood(m.portions.map((x) => x.dish));
   const key = JSON.stringify([profile, day, record?.swaps ?? null]);
   const chosen = remembered.get(key) ?? choose();
   remember(key, chosen);
   function choose(): Record<MealType, PlannedMeal | null> {
-    const lunch = pick("lunch");
-    const chosen: Record<MealType, PlannedMeal | null> = { breakfast: pick("breakfast"), lunch, snack: pick("snack"), dinner: pick("dinner", lunch?.id) };
+    // No meal twice in a day.
+    const breakfast = pick("breakfast");
+    const lunch = pick("lunch", [breakfast]);
+    const snack = pick("snack", [breakfast, lunch]);
+    const dinner = pick("dinner", [breakfast, lunch, snack], eatsAnimal && !animal(lunch) ? [hasAnimalFood] : []);
+    const chosen: Record<MealType, PlannedMeal | null> = { breakfast, lunch, snack, dinner };
+    // The improver may swap the day's only meat, fish or egg main meal, but only for another one.
+    const keep = eatsAnimal && animal(lunch) !== animal(dinner) ? (animal(lunch) ? "lunch" : "dinner") : null;
     // Then make the day better at vitamins and minerals, without losing protein or changing calories much.
     // Meals the person chose themselves are kept.
     if (profile.food) {
       const types = (Object.keys(chosen) as MealType[]).filter((type) => chosen[type]);
-      const better = improvePlan(types.map((type) => ({ type, planned: chosen[type]!, goalKcal: goal(type), goalProtein: proteinGoal(type), locked: !!record?.swaps?.[type] })),
+      const better = improvePlan(types.map((type) => ({ type, planned: chosen[type]!, goalKcal: goal(type), goalProtein: proteinGoal(type), locked: !!record?.swaps?.[type], ...(type === keep ? { keep: hasAnimalFood } : {}) })),
         { diet: profile.diet, food: profile.food }, profile.sex, seed, supplementNutrients(profile.supplements));
       types.forEach((type, i) => { chosen[type] = better[i]; });
     }
@@ -133,6 +145,7 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
       ...mealItem("lunch"), ...at("afternoon"), ...mealItem("snack"),
       ...at("before-workout"),
       { id: "workout", kind: "workout", when: "Workout", title: workout.title, detail: workout.items.join(" · ") },
+      ...at("after-workout"),
       ...mealItem("dinner"), ...at("evening", "bedtime", "unsure"),
   ];
 }
