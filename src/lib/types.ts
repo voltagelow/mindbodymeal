@@ -21,6 +21,9 @@ export interface Supplement {
   /** Vitamins and minerals in one unit, copied from the label, in the app's units (mg or µg). */
   nutrients?: Partial<Record<NutrientKey, number>>;
   directions?: string;
+  /** How often, if not every day. on: the weekday (0 is Sunday) or the day of the month (1 to 28). */
+  every?: "week" | "month";
+  on?: number;
   /** Filled from a product page and not yet checked by the person. */
   unchecked?: boolean;
   paused?: boolean;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { dayKey, targets } from "@/lib/nutrition";
 import { EMPTY_DAY } from "@/lib/dayData";
-import { averageSupplements, suggestedPlan, takenSupplements } from "@/lib/dayPlan";
+import { suggestedPlan, takenSupplements } from "@/lib/dayPlan";
 import { supplementNutrients } from "@/lib/supplements";
 import { syncMyFoods, type PlannedMeal } from "@/lib/meals";
 import { averageAmounts, type FromSupplements, foodsWithoutRecipe, itemAmounts, loggedDays, mealAmounts, nutrientRows, partsOf, richFoods, similarFoods, unmeasuredFoods } from "@/lib/nutrition/analyse";
@@ -47,7 +47,7 @@ export default function Nutrition() {
     items = byDay.flat();
     amounts = averageAmounts(byDay.map(itemAmounts));
     // Only supplements ticked as taken, on the days counted.
-    supp = averageSupplements(eaten.used.map((d) => takenSupplements(profile, d, days[d])));
+    supp = takenSupplements(profile, days, eaten.used, today);
   } else {
     const week = (view === "week" ? [0, 1, 2, 3, 4, 5, 6] : [0]).map((i) => mealsOn(addDays(today, i)));
     meals = week.flat();

@@ -35,8 +35,8 @@ export default function Ask() {
 
   return (
     <div className="flex min-h-[calc(100vh-10rem)] flex-col">
-      <h1 className="text-2xl font-semibold">Ask AI</h1>
-      <p className="text-sm text-muted">General nutrition and fitness questions. Your profile and meal logs are not sent with your question.</p>
+      <h1 className="text-2xl font-semibold">Ask a question</h1>
+      <p className="text-sm text-muted">General nutrition and fitness questions. Answers come from AI when it&apos;s available, and from our basic answers when it isn&apos;t. Your profile and meal logs are not sent with your question.</p>
 
       <div className="mt-6 flex-1 space-y-3">
         {msgs.length === 0 && (

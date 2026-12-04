@@ -1,11 +1,11 @@
-import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } from "./types";
-import { targets } from "./nutrition.ts";
+import type { Check, DayRecord, FoodItem, MealType, Profile, Supplement, SupplementTiming } from "./types";
+import { dayKey, targets } from "./nutrition.ts";
 import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, syncMyFoods, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
 import { improvePlan } from "./nutrition/suggest.ts";
 import type { FromSupplements } from "./nutrition/analyse.ts";
 import type { NutrientKey } from "./nutrition/nutrients.ts";
-import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, supplementNutrients, timesOf } from "./supplements.ts";
+import { doseText, dueOn, howOften, perDay, servingNutrition, SUPPLEMENT_TIMING_LABELS, supplementNutrients, timesOf } from "./supplements.ts";
 
 export interface PlanItem {
   id: string;
@@ -45,31 +45,37 @@ export function suggestedPlan(profile: Profile, day: string, record?: DayRecord)
 }
 
 /**
- * Vitamins and minerals from the supplements the person ticked as taken on a day.
+ * Vitamins and minerals from supplements the person ticked as taken, as a daily average.
+ * - Daily ones count on the days in `counted` (the days whose food is counted), averaged over them.
+ * - Weekly and monthly ones count as their daily average, if ticked at least once in the last 7 or 30 days.
  * Uses the supplements as they are now, since we don't keep what they were then.
  */
-export function takenSupplements(profile: Profile, day: string, record?: DayRecord): FromSupplements {
+export function takenSupplements(profile: Profile, days: Record<string, DayRecord>, counted: string[], today: string): FromSupplements {
   const amount: Partial<Record<NutrientKey, number>> = {}, sources: Partial<Record<NutrientKey, string[]>> = {};
-  if (!record) return { amount, sources };
-  for (const i of todayItems(profile, day, record)) {
-    const s = i.supplement && profile.supplements?.[i.supplement.index];
-    if (!s?.nutrients || record.checks[i.id]?.status !== "done") continue;
-    for (const [k, n] of Object.entries(s.nutrients) as [NutrientKey, number][]) {
-      amount[k] = (amount[k] ?? 0) + n * (s.dose?.count ?? 1);
+  const add = (s: Supplement, times: number) => {
+    for (const [k, n] of Object.entries(s.nutrients ?? {}) as [NutrientKey, number][]) {
+      amount[k] = (amount[k] ?? 0) + n * (s.dose?.count ?? 1) * times;
       if (!sources[k]?.includes(s.name)) (sources[k] ??= []).push(s.name);
+    }
+  };
+  const done = (id: string, day: string) => days[day]?.checks[id]?.status === "done";
+  for (const { item } of supplementItems(profile)) {
+    const s = profile.supplements![item.supplement!.index];
+    if (!s.nutrients) continue;
+    if (!s.every) {
+      const ticks = counted.filter((d) => done(item.id, d)).length;
+      if (ticks && counted.length) add(s, ticks / counted.length);
+    } else {
+      const window = Array.from({ length: s.every === "week" ? 7 : 30 }, (_, i) => shiftDay(today, -i));
+      if (window.some((d) => done(item.id, d))) add(s, perDay(s));
     }
   }
   return { amount, sources };
 }
 
-/** The daily average over several days, and every supplement that gave each nutrient. */
-export function averageSupplements(list: FromSupplements[]): FromSupplements {
-  const amount: Partial<Record<NutrientKey, number>> = {}, sources: Partial<Record<NutrientKey, string[]>> = {};
-  for (const x of list) {
-    for (const [k, n] of Object.entries(x.amount) as [NutrientKey, number][]) amount[k] = (amount[k] ?? 0) + n / list.length;
-    for (const [k, names] of Object.entries(x.sources ?? {}) as [NutrientKey, string[]][]) sources[k] = [...new Set([...(sources[k] ?? []), ...names])];
-  }
-  return { amount, sources };
+function shiftDay(day: string, n: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  return dayKey(new Date(y, m - 1, d + n, 12));
 }
 
 /** Choosing a day's meals takes a few dozen milliseconds, so recent choices are kept. */
@@ -88,7 +94,7 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
   const seed = daySeed(new Date(y, m - 1, d, 12));
   const workout = dailyWorkout(profile.goal, seed);
   // What the person's own supplements already give, such as whey, isn't needed from meals.
-  const fromSupplements = (key: "protein" | "kcal") => (profile.supplements ?? []).filter((s) => !s.paused)
+  const fromSupplements = (key: "protein" | "kcal") => (profile.supplements ?? []).filter((s) => !s.paused && dueOn(s, day))
     .reduce((n, s) => n + (servingNutrition(s)?.[key] ?? 0) * timesOf(s).length, 0);
   const goal = (type: MealType) => Math.max(0, t.kcal - fromSupplements("kcal")) * MEAL_SHARE[type];
   const proteinGoal = (type: MealType) => Math.max(0, t.protein - fromSupplements("protein")) * MEAL_SHARE[type];
@@ -118,22 +124,8 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
       foods: p.portions.map((x) => x.food), kcal: p.kcal, protein: p.protein, planned: p, goalKcal: goal(type), goalProtein: proteinGoal(type),
     }] : [];
   };
-  // Ids don't include the time, so changing it keeps what was already marked.
-  const used = new Set<string>();
-  const supplements = (profile.supplements ?? []).flatMap((s, index) => {
-    const slug = `supp-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 34)}`;
-    let base = slug;
-    for (let n = 2; used.has(base); n++) base = `${slug}-${n}`;
-    used.add(base);
-    return s.paused ? [] : timesOf(s).map((timing, time): { timing: SupplementTiming; item: PlanItem } => ({
-      timing,
-      item: {
-        id: `${base}_${time + 1}`, kind: "supplement", title: s.name, detail: doseText(s),
-        when: timing === "unsure" ? "Any time" : SUPPLEMENT_TIMING_LABELS[timing],
-        supplement: { index, ...servingNutrition(s) },
-      },
-    }));
-  });
+  // Weekly and monthly supplements only show on their day.
+  const supplements = supplementItems(profile).filter((x) => dueOn(profile.supplements![x.item.supplement!.index], day));
   const at = (...times: SupplementTiming[]) => times.flatMap((t) => supplements.filter((x) => x.timing === t).map((x) => x.item));
   return [
       ...at("morning", "empty-stomach"),
@@ -143,6 +135,28 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
       { id: "workout", kind: "workout", when: "Workout", title: workout.title, detail: workout.items.join(" · ") },
       ...mealItem("dinner"), ...at("evening", "bedtime", "unsure"),
   ];
+}
+
+/**
+ * Every time of day the person takes each supplement that isn't paused, on any day.
+ * Ids don't include the time or the day, so changing them keeps what was already marked.
+ */
+export function supplementItems(profile: Profile): { timing: SupplementTiming; item: PlanItem }[] {
+  const used = new Set<string>();
+  return (profile.supplements ?? []).flatMap((s, index) => {
+    const slug = `supp-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 34)}`;
+    let base = slug;
+    for (let n = 2; used.has(base); n++) base = `${slug}-${n}`;
+    used.add(base);
+    return s.paused ? [] : timesOf(s).map((timing, time): { timing: SupplementTiming; item: PlanItem } => ({
+      timing,
+      item: {
+        id: `${base}_${time + 1}`, kind: "supplement", title: s.name, detail: [doseText(s), howOften(s)].filter(Boolean).join(" · "),
+        when: timing === "unsure" ? "Any time" : SUPPLEMENT_TIMING_LABELS[timing],
+        supplement: { index, ...servingNutrition(s) },
+      },
+    }));
+  });
 }
 
 /**

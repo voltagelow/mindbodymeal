@@ -60,6 +60,25 @@ export function labelUnits(key: NutrientKey): { unit: string; factor: number }[]
   return [{ unit: ours, factor: 1 }];
 }
 
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** How many times a day it's taken, on average: 1 for daily, 1/7 for weekly, 1/30 for monthly. */
+export const perDay = (s: Supplement) => (s.every === "week" ? 1 / 7 : s.every === "month" ? 1 / 30 : 1);
+
+/** Whether it's taken on this day ("2026-12-04"). */
+export function dueOn(s: Supplement, day: string): boolean {
+  if (!s.every) return true;
+  const [y, m, d] = day.split("-").map(Number);
+  return s.every === "week" ? new Date(y, m - 1, d, 12).getDay() === s.on : d === s.on;
+}
+
+/** "Every Sunday", "On day 1 of each month", or "" for every day. */
+export function howOften(s: Supplement): string {
+  if (s.every === "week") return `Every ${WEEKDAYS[s.on ?? 0]}`;
+  if (s.every === "month") return `On day ${s.on} of each month`;
+  return "";
+}
+
 /**
  * What a person's supplements give in a day, if they take every one: the amount of each nutrient,
  * and which supplements it comes from. Paused ones don't count.
@@ -68,7 +87,8 @@ export function supplementNutrients(list: Supplement[] = []): { amount: Partial<
   const amount: Partial<Record<NutrientKey, number>> = {}, sources: Partial<Record<NutrientKey, string[]>> = {};
   for (const s of list) {
     if (s.paused || !s.nutrients) continue;
-    const per = (s.dose?.count ?? 1) * timesOf(s).length;
+    // Weekly and monthly ones are spread over the days between.
+    const per = (s.dose?.count ?? 1) * timesOf(s).length * perDay(s);
     for (const [k, n] of Object.entries(s.nutrients) as [NutrientKey, number][]) {
       if (!n) continue;
       amount[k] = (amount[k] ?? 0) + n * per;
@@ -105,6 +125,12 @@ export function parseSupplement(v: unknown): Supplement | null {
     if (!isRecord(v.nutrients) || !Object.entries(v.nutrients).every(([k, n]) => LABEL_NUTRIENTS.includes(k as NutrientKey) && isAmount(n, 100000))) return null;
     if (Object.keys(v.nutrients).length) out.nutrients = { ...(v.nutrients as Partial<Record<NutrientKey, number>>) };
   }
+  if (v.every !== undefined || v.on !== undefined) {
+    const ok = (v.every === "week" && Number.isInteger(v.on) && (v.on as number) >= 0 && (v.on as number) <= 6)
+      || (v.every === "month" && Number.isInteger(v.on) && (v.on as number) >= 1 && (v.on as number) <= 28);
+    if (!ok) return null;
+    out.every = v.every as "week" | "month"; out.on = v.on as number;
+  }
   if (v.directions !== undefined) {
     if (typeof v.directions !== "string" || v.directions.length > 300) return null;
     if (v.directions.trim()) out.directions = v.directions.trim();
@@ -126,7 +152,7 @@ export function doseText(s: Supplement): string {
   return s.dose ? `${s.dose.count} ${s.dose.unit}${s.dose.count === 1 || ["ml", "g"].includes(s.dose.unit) ? "" : "s"}` : "";
 }
 
-/** Arithmetic on what the user entered; never a recommended amount. */
+/** Arithmetic on what the user entered; never a recommended amount. For weekly or monthly ones, the total each time it's taken. */
 export function dailyTotal(s: Supplement): string {
   if (!s.dose || !s.strength) return "";
   const total = s.dose.count * s.strength.amount * timesOf(s).length;

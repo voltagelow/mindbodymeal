@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((s) => { if (!localStorage.getItem("mbm:v1")) localStorage.setItem("mbm:v1", s); }, JSON.stringify(save()));
 });
 
-test("Ask AI answers without crashing, and fits a phone", async ({ page }) => {
+test("Ask answers without crashing, and fits a phone", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app/ask");
@@ -229,8 +229,9 @@ test("vitamins from supplements count, and too much is flagged", async ({ page }
   await box.getByLabel("Unit", { exact: true }).selectOption({ label: "IU" });
   await box.getByRole("button", { name: "Add", exact: true }).click();
   await expect(box.getByText("125 µg (5,000 IU)")).toBeVisible();
+  // Saving goes back to Today.
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("All saved")).toBeVisible();
+  await page.waitForURL(/\/app$/);
 
   await page.goto("/app/nutrition");
   await page.getByRole("button", { name: "Plan: today" }).click();
@@ -238,5 +239,25 @@ test("vitamins from supplements count, and too much is flagged", async ({ page }
   await page.locator("summary", { hasText: "Vitamin D" }).click();
   await expect(page.locator("details[open]").getByText(/From supplements: 125 µg/)).toBeVisible();
   await expect(page.locator("details[open]").getByRole("alert")).toContainText("Talk to your doctor");
+  expect(errors).toEqual([]);
+});
+
+test("a weekly supplement is saved with its day", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const supplements = [{ name: "D3 60K", timing: "morning", dose: { count: 1, unit: "sachet" } }];
+  await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood, supplements } })));
+  await page.goto("/app/profile/supplements");
+  await page.getByRole("button", { name: "Open D3 60K" }).click();
+  await page.getByLabel("How often").selectOption({ label: "Once a week" });
+  await page.getByLabel("On", { exact: true }).selectOption({ label: "Sunday" });
+  await expect(page.getByText("Today shows it only on that day.")).toBeVisible();
+  // Saving goes back to Today.
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL(/\/app$/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile.supplements[0]);
+  expect([saved.every, saved.on]).toEqual(["week", 0]);
+  await page.goto("/app/profile/supplements");
+  await expect(page.getByText(/Every Sunday/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
