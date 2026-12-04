@@ -78,3 +78,22 @@ test("food answers are checked", () => {
   assert.deepEqual(parseFoodPrefs(none), none);
   for (const x of [{ ...none, allergies: ["dust"] }, { ...none, avoid: [""] }, { allergies: [] }, { ...none, regions: ["Q"] }, null]) assert.equal(parseFoodPrefs(x), null);
 });
+
+test("with a protein goal, portions put protein first without going far over calories", () => {
+  const who = { diet: "vegetarian" as const, food: none };
+  for (const type of TYPES) for (const m of allowedMeals(type, who)) {
+    const kcal = 3000 * MEAL_SHARE[type], protein = 150 * MEAL_SHARE[type];
+    const plain = sizeMeal(m, kcal), firm = sizeMeal(m, kcal, {}, protein);
+    assert.ok(firm.protein >= plain.protein - 1, `${m.id} ${firm.protein} < ${plain.protein}`);
+    assert.ok(firm.kcal <= kcal * 1.35 + 60, `${m.id} ${firm.kcal}`);
+  }
+  for (let seed = 0; seed < 20; seed++) {
+    const plain = pickMeal("lunch", who, 1000, seed)!, firm = pickMeal("lunch", who, 1000, seed, undefined, undefined, 48)!;
+    assert.ok(firm.protein >= 25, `${firm.id} ${firm.protein}`);
+    assert.ok(plain.kcal > 0);
+  }
+});
+
+test("portions stay realistic", () => {
+  for (const d of Object.values(DISHES)) if (d.unit === "katori") assert.ok(d.max <= 4, d.name);
+});

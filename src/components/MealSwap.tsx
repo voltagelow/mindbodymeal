@@ -11,9 +11,9 @@ const row = "w-full rounded-xl border border-line px-3 py-2 text-left text-sm ho
 export function MealSwap({ item, who, saved, onSwap, onMissing, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { planned, meal, goalKcal } = item;
+  const { planned, meal, goalKcal, goalProtein } = item;
   if (!planned || !meal || !goalKcal) return null;
-  const options = similarMeals(meal, who, goalKcal, planned);
+  const options = similarMeals(meal, who, goalKcal, planned, goalProtein);
   const parts = saved?.meal === planned.id ? saved.parts ?? {} : {};
   const ingredients = [...new Set(planned.portions.flatMap((p) => DISHES[p.dish].parts.map(([i]) => i)))];
   return (

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { Profile } from "./types.ts";
 import { applyPatch, EMPTY_DAY, parseDay, withSupplements } from "./dayData.ts";
-import { matchChecks, planAccess, planEntryId, planItemOf, suggestedPlan, todayItems } from "./dayPlan.ts";
+import { matchChecks, planAccess, proteinGap, planEntryId, planItemOf, suggestedPlan, todayItems } from "./dayPlan.ts";
 
 const check = { status: "done" as const, title: "Oats", at: 1 };
 const profile = { name: "A", sex: "female" as const, age: 30, heightCm: 165, weightKg: 60, goal: "maintain" as const, diet: "vegan" as const, activity: "light" as const, food: { allergies: [], avoid: [], regions: [], unavailable: [] } };
@@ -73,4 +74,19 @@ test("only done protein supplements count towards the day", () => {
   const c = { title: "Whey", at: 1, protein: 24, kcal: 120 };
   const rec = parseDay("2026-12-02", { checks: { a: { ...c, status: "done" }, b: { ...c, status: "skipped" } } })!;
   assert.deepEqual(withSupplements({ kcal: 500, protein: 20, carbs: 1 }, rec), { kcal: 620, protein: 44, carbs: 1 });
+});
+
+test("the plan counts supplement calories and shows a protein gap with suitable ideas", () => {
+  const base: Profile = { name: "A", sex: "male", age: 28, heightCm: 178, weightKg: 75, goal: "lose", diet: "vegan", activity: "active", food: { allergies: ["soy"], avoid: [], regions: [], unavailable: [] } };
+  const pea = { name: "Pea protein", timing: "morning" as const, dose: { count: 1, unit: "scoop" }, proteinG: 24, kcal: 120 };
+  const meals = (p: Profile) => todayItems(p, "2026-11-03").filter((i) => i.meal).reduce((n, i) => n + (i.kcal ?? 0), 0);
+  assert.ok(meals({ ...base, supplements: [pea] }) < meals(base), "supplement calories come off the meals");
+  const items = todayItems(base, "2026-11-03");
+  const gap = proteinGap(base, items);
+  assert.ok(gap && gap.short > 0);
+  for (const f of gap.ideas) assert.ok(!/soya|tofu|curd|paneer|egg/i.test(f.name) && f.protein >= 8, f.name);
+  const soyOk = { ...base, food: { ...base.food!, allergies: [] } };
+  const ideas = proteinGap(soyOk, todayItems(soyOk, "2026-11-03"))?.ideas ?? [];
+  assert.ok(ideas.some((f) => /soya|tofu/i.test(f.name)), "a vegan who can eat soy is offered soya or tofu");
+  assert.equal(proteinGap({ ...base, food: undefined }, items), null);
 });
