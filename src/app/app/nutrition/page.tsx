@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { dayKey, targets } from "@/lib/nutrition";
 import { EMPTY_DAY } from "@/lib/dayData";
-import { suggestedPlan } from "@/lib/dayPlan";
+import { averageSupplements, suggestedPlan, takenSupplements } from "@/lib/dayPlan";
+import { supplementNutrients } from "@/lib/supplements";
 import { syncMyFoods, type PlannedMeal } from "@/lib/meals";
-import { averageAmounts, foodsWithoutRecipe, itemAmounts, loggedDays, mealAmounts, nutrientRows, partsOf, richFoods, similarFoods, unmeasuredFoods } from "@/lib/nutrition/analyse";
+import { averageAmounts, type FromSupplements, foodsWithoutRecipe, itemAmounts, loggedDays, mealAmounts, nutrientRows, partsOf, richFoods, similarFoods, unmeasuredFoods } from "@/lib/nutrition/analyse";
 import type { FoodItem } from "@/lib/types";
+import { UL_SOURCE } from "@/lib/nutrition/nutrients";
 import { GoalsSummary, GROUP, groupOf, NutrientRow } from "@/components/NutrientViews";
 import { Card } from "@/components/ui";
 import { Estimates } from "@/components/Estimates";
@@ -38,18 +40,22 @@ export default function Nutrition() {
   const mealsOn = (day: string): PlannedMeal[] => suggestedPlan(profile, day, days[day] ?? (day === today ? EMPTY_DAY : undefined))
     .items.flatMap((i) => (i.planned ? [i.planned] : []));
 
-  let meals: PlannedMeal[] = [], items: FoodItem[] = [], amounts, eaten = { used: [] as string[], skipped: [] as string[] };
+  let meals: PlannedMeal[] = [], items: FoodItem[] = [], amounts, supp: FromSupplements, eaten = { used: [] as string[], skipped: [] as string[] };
   if (view === "eaten") {
     eaten = loggedDays(logs, Array.from({ length: 7 }, (_, i) => addDays(today, -i)), targets(profile).kcal);
     const byDay = eaten.used.map((d) => (logs[d] ?? []).flatMap((e) => e.items));
     items = byDay.flat();
     amounts = averageAmounts(byDay.map(itemAmounts));
+    // Only supplements ticked as taken, on the days counted.
+    supp = averageSupplements(eaten.used.map((d) => takenSupplements(profile, d, days[d])));
   } else {
     const week = (view === "week" ? [0, 1, 2, 3, 4, 5, 6] : [0]).map((i) => mealsOn(addDays(today, i)));
     meals = week.flat();
     amounts = averageAmounts(week.map(mealAmounts));
+    supp = supplementNutrients(profile.supplements);
   }
-  const rows = nutrientRows(amounts, profile.sex);
+  const rows = nutrientRows(amounts, profile.sex, supp);
+  const counted = Object.keys(supp.amount).length > 0;
   const parts = partsOf(meals, items);
   const missing = unmeasuredFoods(parts);
   const similar = similarFoods(parts);
@@ -114,8 +120,10 @@ export default function Nutrition() {
             <div className="mt-2 space-y-2">
               <p>We add up each ingredient by weight, using raw-food values from the US Department of Agriculture (USDA FoodData Central). Real food differs by crop, brand and cooking.</p>
               {view === "eaten"
-                ? <p>We count foods you logged that match one of our recipes or ingredients. Foods we don&apos;t have a recipe for, and foods read by AI or typed in by hand, count only for calories. Your supplements aren&apos;t counted yet.</p>
-                : <p>This shows your planned meals only. Your supplements aren&apos;t counted yet.</p>}
+                ? <p>We count foods you logged that match one of our recipes or ingredients. Foods we don&apos;t have a recipe for, and foods read by AI or typed in by hand, count only for calories.
+                    {" "}{counted ? "Supplements count on the days you ticked them as taken." : "Supplements count when you tick them as taken in Today and add their vitamins and minerals in Profile."}</p>
+                : <p>This shows your planned meals{counted ? ", plus the vitamins and minerals you entered for your supplements" : ". To count supplements too, add their vitamins and minerals in Profile"}.</p>}
+              <p>Safe upper limits come from the {UL_SOURCE}. They matter most for supplements: food alone rarely goes over them.</p>
               {noRecipe.length > 0 && <p>No recipe for: {noRecipe.slice(0, 12).join(", ")}{noRecipe.length > 12 ? " and more" : ""}.</p>}
               <p>Goals for adults come from ICMR-NIN (2020). Different goals apply if you&apos;re pregnant or breastfeeding, so don&apos;t use these then.</p>
               <p>Our recipes don&apos;t list salt, so we don&apos;t show sodium.</p>

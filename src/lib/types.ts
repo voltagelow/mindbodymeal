@@ -1,3 +1,4 @@
+import type { NutrientKey } from "./nutrition/nutrients.ts";
 export type Goal = "lose" | "maintain" | "gain";
 export type Diet = "omnivore" | "vegetarian" | "eggetarian" | "vegan" | "pescatarian" | "jain";
 export type Activity = "sedentary" | "light" | "moderate" | "active";
@@ -17,6 +18,8 @@ export interface Supplement {
   /** Protein and calories in one unit, copied from the label. */
   proteinG?: number;
   kcal?: number;
+  /** Vitamins and minerals in one unit, copied from the label, in the app's units (mg or µg). */
+  nutrients?: Partial<Record<NutrientKey, number>>;
   directions?: string;
   /** Filled from a product page and not yet checked by the person. */
   unchecked?: boolean;

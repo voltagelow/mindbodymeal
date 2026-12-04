@@ -1,7 +1,7 @@
 // Shared pieces for showing nutrient goals: a headline, a status bar, and one row per nutrient.
 import type { ReactNode } from "react";
 import type { Row } from "@/lib/nutrition/analyse";
-import type { Status } from "@/lib/nutrition/nutrients";
+import { UL_SOURCE, type Status } from "@/lib/nutrition/nutrients";
 
 /** Low and too-high are both "needs attention". Colour always comes with an icon and a word. */
 type Group = "attention" | "improve" | "good" | "unknown";
@@ -11,16 +11,20 @@ export const GROUP: Record<Group, { label: string; icon: string; fill: string; c
   good: { label: "On target", icon: "✓", fill: "bg-good", chip: "bg-good/15 text-fg" },
   unknown: { label: "Not enough data", icon: "?", fill: "bg-muted/40", chip: "bg-line text-muted" },
 };
-export const groupOf = (s: Status): Group => (s === "low" || s === "high" ? "attention" : s);
+export const groupOf = (s: Status): Group => (s === "low" || s === "high" || s === "over" ? "attention" : s);
 const ORDER: Group[] = ["attention", "improve", "good", "unknown"];
 
 const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString() : String(+n.toFixed(1)));
+/** "Vitamin D" becomes "vitamin D", in the middle of a sentence. */
+const lower = (name: string) => name[0].toLowerCase() + name.slice(1);
 const list = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /** One sentence that says what matters most. */
 export function headline(rows: Row[]): string {
+  const over = rows.filter((r) => r.status === "over").map((r) => lower(r.info.name));
+  if (over.length) return `Above the safe upper limit for ${list(over)}. Talk to your doctor before taking more.`;
   const low = rows.filter((r) => r.status === "low").map((r) => r.info.name);
-  const high = rows.filter((r) => r.status === "high").map((r) => r.info.name.toLowerCase());
+  const high = rows.filter((r) => r.status === "high").map((r) => lower(r.info.name));
   const parts = [low.length ? `Low in ${list(low.slice(0, 3))}${low.length > 3 ? ` and ${low.length - 3} more` : ""}.` : "", high.length ? `Too much ${list(high)}.` : ""].filter(Boolean);
   if (parts.length) return parts.join(" ");
   return rows.some((r) => r.status === "improve") ? "No big gaps. A few could be a little higher." : "You hit every goal we can measure.";
@@ -64,6 +68,8 @@ export function NutrientRow({ row: r, children }: { row: Row; children?: ReactNo
   const g = GROUP[groupOf(r.status)];
   const limit = r.info.kind.type === "kcalShareMax";
   const pct = percentOf(r);
+  // The upper limit matters once supplements are involved, or if it's crossed.
+  const ul = !!r.info.ul && (r.supplement > 0 || r.status === "over");
   return (
     <li>
       <details className="group rounded-xl px-1 py-2 open:bg-bg">
@@ -90,9 +96,19 @@ export function NutrientRow({ row: r, children }: { row: Row; children?: ReactNo
             ? <p className="text-muted">We only have data for about {Math.round(r.measured * 100)}% of this food, so we can&apos;t say.</p>
             : <p className="tabular-nums">About {fmt(r.amount)} {r.info.unit} a day. {limit ? "Keep under" : "Goal"}: {fmt(r.target)} {r.info.unit}.
                 {r.measured < 0.995 && <span className="text-muted"> Based on about {Math.round(r.measured * 100)}% of the food.</span>}</p>}
+          {r.supplement > 0 && <p className="tabular-nums">From food: {fmt(r.food)} {r.info.unit}. From supplements: {fmt(r.supplement)} {r.info.unit}.</p>}
+          {r.sources.length > 1 && <p>This comes from {r.sources.length} of your supplements: {list(r.sources)}.</p>}
+          {r.status === "over" && <p role="alert" className="font-medium">This is above the safe upper limit. Talk to your doctor before taking more.</p>}
+          {ul && (
+            <p className="tabular-nums">
+              Safe upper limit{r.info.ul!.supplementOnly ? " from supplements" : ""}: {fmt(r.info.ul!.amount)} {r.info.unit} a day.
+              {r.info.ul!.note && ` ${r.info.ul!.note}`}
+              {r.info.ul!.supplementOnly && <span className="text-muted"> This limit is for supplements only, because food doesn&apos;t reach it.</span>}
+            </p>
+          )}
           <p className="text-muted">{r.info.why}{r.info.caution && ` ${r.info.caution}`}</p>
           {children}
-          <p className="text-xs text-muted">Goal from {r.info.source}</p>
+          <p className="text-xs text-muted">Goal from {r.info.source}{ul && `. Upper limit from the ${UL_SOURCE}`}.</p>
         </div>
       </details>
     </li>

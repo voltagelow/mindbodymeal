@@ -70,7 +70,7 @@ test("problems are listed first", () => {
   const a = addIngredient(emptyAmounts(), "spinach", 300);
   const rows = nutrientRows(a, "male");
   const order = rows.map((r) => r.status);
-  const rank = { low: 0, high: 1, improve: 2, unknown: 3, good: 4 };
+  const rank = { over: 0, low: 1, high: 2, improve: 3, unknown: 4, good: 5 };
   assert.deepEqual(order, [...order].sort((x, y) => rank[x] - rank[y]));
 });
 

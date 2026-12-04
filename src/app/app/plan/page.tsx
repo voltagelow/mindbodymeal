@@ -7,6 +7,7 @@ import { saveAccountProfile } from "@/lib/profileCloud";
 import { dayKey, targets } from "@/lib/nutrition";
 import { EMPTY_DAY, MAX_EXTRAS } from "@/lib/dayData";
 import { planAccess, proteinGap, suggestedPlan, todayItems, type PlanItem } from "@/lib/dayPlan";
+import { supplementNutrients } from "@/lib/supplements";
 import { ALLERGENS } from "@/lib/foodPrefs";
 import { DISHES, type IngredientId, type PlannedMeal } from "@/lib/meals";
 import type { MealSwap as Swap, MealType, Profile } from "@/lib/types";
@@ -39,6 +40,7 @@ export default function Plan() {
   const record = days[day] ?? EMPTY_DAY;
   const t = targets(profile);
   const plan = suggestedPlan(profile, day, record);
+  const supp = supplementNutrients(profile.supplements);
   const { canChange } = planAccess(plan.source);
   const total = plan.items.reduce((n, i) => n + (i.kcal ?? 0), 0);
   const protein = plan.items.reduce((n, i) => n + (i.protein ?? 0), 0);
@@ -120,7 +122,7 @@ export default function Plan() {
       </header>
       {!profile.food && <FoodPrompt />}
       {profile.food && (
-        <PlanNutrition items={plan.items} who={{ diet: profile.diet, food: profile.food }} sex={profile.sex} caption={day === today ? "Today's plan" : `Plan for ${label(day)}`}
+        <PlanNutrition items={plan.items} supp={supp} who={{ diet: profile.diet, food: profile.food }} sex={profile.sex} caption={day === today ? "Today's plan" : `Plan for ${label(day)}`}
           kcalLeft={t.kcal - total - withSupplements.reduce((n, i) => n + (i.supplement?.kcal ?? 0), 0)}
           locked={(i) => !editable(i)} onSwap={swap} onAdd={addTo} />
       )}
@@ -170,7 +172,7 @@ export default function Plan() {
               {i.planned && (done(i) === null || done(i) === i.title.slice(0, 120)) && i.planned.allergens.length > 0 && <p className="text-xs text-muted">Contains {i.planned.allergens.map((a) => ALLERGENS[a].toLowerCase()).join(", ")}</p>}
               {editable(i) && open?.id !== i.id && <button type="button" onClick={() => setOpen({ id: i.id, mode: "add" })} className="mt-2 text-sm font-medium text-brand-600">+ Add food</button>}
               {open?.id === i.id && editable(i) && profile.food && (open.mode === "swap"
-                ? <MealSwap item={i} who={{ diet: profile.diet, food: profile.food }} saved={record.swaps?.[i.meal!]} onSwap={(v) => swap(i, v)} onMissing={notAvailable} onClose={() => setOpen(null)} others={others(i)} sex={profile.sex} />
+                ? <MealSwap item={i} who={{ diet: profile.diet, food: profile.food }} saved={record.swaps?.[i.meal!]} onSwap={(v) => swap(i, v)} onMissing={notAvailable} onClose={() => setOpen(null)} others={others(i)} sex={profile.sex} supp={supp} />
                 : <AddFood who={{ diet: profile.diet, food: profile.food }} onAdd={(d, n) => addExtra(i, d, n)} onClose={() => setOpen(null)} />)}
             </Card>
           </li>

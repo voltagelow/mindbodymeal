@@ -3,7 +3,9 @@ import { targets } from "./nutrition.ts";
 import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, syncMyFoods, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
 import { improvePlan } from "./nutrition/suggest.ts";
-import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
+import type { FromSupplements } from "./nutrition/analyse.ts";
+import type { NutrientKey } from "./nutrition/nutrients.ts";
+import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, supplementNutrients, timesOf } from "./supplements.ts";
 
 export interface PlanItem {
   id: string;
@@ -42,6 +44,34 @@ export function suggestedPlan(profile: Profile, day: string, record?: DayRecord)
   return { source: "self", items: todayItems(profile, day, record).filter((i) => !isOwnItem(i.id)) };
 }
 
+/**
+ * Vitamins and minerals from the supplements the person ticked as taken on a day.
+ * Uses the supplements as they are now, since we don't keep what they were then.
+ */
+export function takenSupplements(profile: Profile, day: string, record?: DayRecord): FromSupplements {
+  const amount: Partial<Record<NutrientKey, number>> = {}, sources: Partial<Record<NutrientKey, string[]>> = {};
+  if (!record) return { amount, sources };
+  for (const i of todayItems(profile, day, record)) {
+    const s = i.supplement && profile.supplements?.[i.supplement.index];
+    if (!s?.nutrients || record.checks[i.id]?.status !== "done") continue;
+    for (const [k, n] of Object.entries(s.nutrients) as [NutrientKey, number][]) {
+      amount[k] = (amount[k] ?? 0) + n * (s.dose?.count ?? 1);
+      if (!sources[k]?.includes(s.name)) (sources[k] ??= []).push(s.name);
+    }
+  }
+  return { amount, sources };
+}
+
+/** The daily average over several days, and every supplement that gave each nutrient. */
+export function averageSupplements(list: FromSupplements[]): FromSupplements {
+  const amount: Partial<Record<NutrientKey, number>> = {}, sources: Partial<Record<NutrientKey, string[]>> = {};
+  for (const x of list) {
+    for (const [k, n] of Object.entries(x.amount) as [NutrientKey, number][]) amount[k] = (amount[k] ?? 0) + n / list.length;
+    for (const [k, names] of Object.entries(x.sources ?? {}) as [NutrientKey, string[]][]) sources[k] = [...new Set([...(sources[k] ?? []), ...names])];
+  }
+  return { amount, sources };
+}
+
 /** Choosing a day's meals takes a few dozen milliseconds, so recent choices are kept. */
 const remembered = new Map<string, Record<MealType, PlannedMeal | null>>();
 function remember(key: string, meals: Record<MealType, PlannedMeal | null>) {
@@ -75,7 +105,7 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
     if (profile.food) {
       const types = (Object.keys(chosen) as MealType[]).filter((type) => chosen[type]);
       const better = improvePlan(types.map((type) => ({ type, planned: chosen[type]!, goalKcal: goal(type), goalProtein: proteinGoal(type), locked: !!record?.swaps?.[type] })),
-        { diet: profile.diet, food: profile.food }, profile.sex, seed);
+        { diet: profile.diet, food: profile.food }, profile.sex, seed, supplementNutrients(profile.supplements));
       types.forEach((type, i) => { chosen[type] = better[i]; });
     }
     return chosen;

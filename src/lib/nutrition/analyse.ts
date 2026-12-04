@@ -74,19 +74,30 @@ export function averageAmounts(days: Amounts[]): Amounts {
   return avg;
 }
 
-export interface Row { info: NutrientInfo; amount: number; target: number; measured: number; status: Status }
+/** amount is food and supplements together. sources: the supplements that give this nutrient. */
+export interface Row { info: NutrientInfo; amount: number; food: number; supplement: number; sources: string[]; target: number; measured: number; status: Status }
+
+/** What supplements give in a day, and which ones, as from supplementNutrients. */
+export interface FromSupplements { amount: Partial<Record<NutrientKey, number>>; sources?: Partial<Record<NutrientKey, string[]>> }
 
 /** Compares amounts with the person's targets. Problems come first. */
-export function nutrientRows(a: Amounts, sex: "male" | "female"): Row[] {
-  const ORDER: Record<Status, number> = { low: 0, high: 1, improve: 2, unknown: 3, good: 4 };
+export function nutrientRows(a: Amounts, sex: "male" | "female", supp?: FromSupplements): Row[] {
+  const ORDER: Record<Status, number> = { over: 0, low: 1, high: 2, improve: 3, unknown: 4, good: 5 };
   return NUTRIENTS.map((info) => {
     // Food with no recipe lowers the share measured by its share of calories.
     const known = a.kcal + a.otherKcal ? a.kcal / (a.kcal + a.otherKcal) : 0;
     const measured = a.grams ? ((a.measured[info.key] ?? 0) / a.grams) * known : 0;
-    const amount = a.amount[info.key] ?? 0;
+    const food = a.amount[info.key] ?? 0;
+    const supplement = supp?.amount[info.key] ?? 0;
+    const amount = food + supplement;
     const kcal = a.kcal + a.otherKcal;
-    const status: Status = measured < MIN_MEASURED ? "unknown" : statusOf(info, amount, sex, kcal);
-    return { info, amount, target: targetOf(info, sex, kcal), measured, status };
+    const target = targetOf(info, sex, kcal);
+    // Too little data on food gives no answer, unless supplements alone reach the goal.
+    let status: Status = measured < MIN_MEASURED && !(supplement > 0 && supplement >= target) ? "unknown" : statusOf(info, amount, sex, kcal);
+    // Upper limits are about supplements: they're only checked when supplements add to the total,
+    // since food alone rarely reaches them and our food numbers are estimates.
+    if (info.ul && supplement > 0 && (info.ul.supplementOnly ? supplement : amount) > info.ul.amount) status = "over";
+    return { info, amount, food, supplement, sources: supp?.sources?.[info.key] ?? [], target, measured, status };
   }).sort((x, y) => ORDER[x.status] - ORDER[y.status]);
 }
 

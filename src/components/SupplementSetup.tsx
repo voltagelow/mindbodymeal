@@ -10,6 +10,7 @@ import type { ProteinLabel } from "@/lib/proteinLabel";
 import type { StrengthLabel } from "@/lib/strengthLabel";
 import type { Profile, Supplement, SupplementTiming } from "@/lib/types";
 import { Icon } from "@/components/Icon";
+import { SupplementNutrients } from "@/components/SupplementNutrients";
 import { Btn, Card, GhostBtn } from "@/components/ui";
 
 const field = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg";
@@ -215,6 +216,7 @@ export function SupplementSetup() {
               </label>
               </>}
             </div>
+            {!isProtein(s) && <SupplementNutrients value={s.nutrients} unit={s.dose?.unit ?? "capsule"} onChange={(v) => update(i, { nutrients: v })} />}
             {times.map((t, n) => (
               <div key={n} className="mt-3 flex items-end gap-2">
                 <label className="flex-1 text-xs text-muted">{n === 0 ? "When" : "And again"}

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { PlanItem } from "@/lib/dayPlan";
 import type { Eater } from "@/lib/meals";
-import { mealAmounts, nutrientRows } from "@/lib/nutrition/analyse";
+import { mealAmounts, nutrientRows, type FromSupplements } from "@/lib/nutrition/analyse";
 import { addIdeas, swapIdeas, type Change } from "@/lib/nutrition/suggest";
 import type { MealSwap, MealType } from "@/lib/types";
 import { Card, GhostBtn } from "@/components/ui";
@@ -36,16 +36,18 @@ interface Props {
   /** Adds a food to one of the day's meals. */
   onAdd: (type: MealType, dish: string, n: number) => void;
   caption: string;
+  /** What the person's supplements give each day. */
+  supp?: FromSupplements;
 }
 
 /** Which nutrient goals today's plan hits, and the changes that would hit more. */
-export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap, onAdd, caption }: Props) {
+export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap, onAdd, caption, supp }: Props) {
   const meals = items.filter((i) => i.planned && i.meal);
   if (!meals.length) return null;
   const planned = meals.map((i) => i.planned!);
-  const rows = nutrientRows(mealAmounts(planned), sex);
-  const swaps = swapIdeas(meals.map((i) => ({ type: i.meal!, planned: i.planned!, goalKcal: i.goalKcal ?? i.planned!.kcal, goalProtein: i.goalProtein, locked: locked(i) })), who, sex);
-  const adds = addIdeas(planned, who, sex, kcalLeft);
+  const rows = nutrientRows(mealAmounts(planned), sex, supp);
+  const swaps = swapIdeas(meals.map((i) => ({ type: i.meal!, planned: i.planned!, goalKcal: i.goalKcal ?? i.planned!.kcal, goalProtein: i.goalProtein, locked: locked(i) })), who, sex, supp);
+  const adds = addIdeas(planned, who, sex, kcalLeft, supp);
   return (
     <Card className="!p-4">
       <GoalsSummary rows={rows} caption={caption}>

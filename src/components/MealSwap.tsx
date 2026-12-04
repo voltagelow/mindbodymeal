@@ -2,20 +2,20 @@
 import { useState } from "react";
 import { ALLERGENS } from "@/lib/foodPrefs";
 import { DISHES, dishSwaps, INGREDIENTS, mealOptions, MEALS, sizeMeal, withChoices, type Eater, type IngredientId, type PlannedMeal } from "@/lib/meals";
-import { mealAmounts, nutrientRows } from "@/lib/nutrition/analyse";
+import { mealAmounts, nutrientRows, type FromSupplements } from "@/lib/nutrition/analyse";
 import type { PlanItem } from "@/lib/dayPlan";
 import type { MealSwap as Swap } from "@/lib/types";
 
 interface Props {
   item: PlanItem; who: Eater; saved?: Swap; onSwap: (swap: Swap) => void; onMissing: (ingredient: IngredientId) => Promise<void>; onClose: () => void;
   /** The day's other meals and the person's sex, to show how a choice changes the nutrient goals. */
-  others: PlannedMeal[]; sex: "male" | "female";
+  others: PlannedMeal[]; sex: "male" | "female"; supp?: FromSupplements;
 }
 const signed = (n: number, unit: string) => `${n >= 0 ? "+" : "−"}${Math.abs(Math.round(n))}${unit}`;
-const goalsHit = (meals: PlannedMeal[], sex: "male" | "female") => nutrientRows(mealAmounts(meals), sex).filter((r) => r.status === "good").length;
+const goalsHit = (meals: PlannedMeal[], sex: "male" | "female", supp?: FromSupplements) => nutrientRows(mealAmounts(meals), sex, supp).filter((r) => r.status === "good").length;
 const row = "w-full rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-brand-400 disabled:opacity-50";
 
-export function MealSwap({ item, who, saved, onSwap, onMissing, onClose, others, sex }: Props) {
+export function MealSwap({ item, who, saved, onSwap, onMissing, onClose, others, sex, supp }: Props) {
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export function MealSwap({ item, who, saved, onSwap, onMissing, onClose, others,
   const extras = saved?.meal === planned.id ? saved.extras : undefined;
   // Added foods stay when the meal changes, so each option is shown with them.
   const options = mealOptions(meal, who, goalKcal, planned, goalProtein).map((o) => withChoices(o, { meal: o.id, extras }, who));
-  const now = goalsHit([...others, planned], sex);
+  const now = goalsHit([...others, planned], sex, supp);
   const base = MEALS.find((m) => m.id === planned.id);
   const parts = saved?.meal === planned.id ? saved.parts ?? {} : {};
   const ingredients = [...new Set(planned.portions.flatMap((p) => DISHES[p.dish].parts.map(([i]) => i)))];
@@ -54,7 +54,7 @@ export function MealSwap({ item, who, saved, onSwap, onMissing, onClose, others,
         {options.length === 0 && <p className="mt-1 text-sm text-muted">No other meal in our list fits your answers.</p>}
         <div className="mt-2 space-y-2">
           {(all ? options : options.slice(0, 5)).map((o) => {
-            const goals = goalsHit([...others, o], sex) - now;
+            const goals = goalsHit([...others, o], sex, supp) - now;
             return (
               <button key={o.id} type="button" onClick={() => onSwap({ meal: o.id })} className={row}>
                 <span className="font-medium">{o.title}</span>
