@@ -44,7 +44,8 @@ function compare(before: Row[], after: Amounts, sex: "male" | "female", supp?: F
   return { gain: scored.reduce((n, c) => n + c.gain, 0), changes };
 }
 
-export interface PlanMeal { type: MealType; planned: PlannedMeal; goalKcal: number; goalProtein?: number; locked: boolean }
+/** keep: a swap must also pass this, such as "still has meat, fish or egg". */
+export interface PlanMeal { type: MealType; planned: PlannedMeal; goalKcal: number; goalProtein?: number; locked: boolean; keep?: (dishes: string[]) => boolean }
 
 /**
  * Up to `count` meal swaps that fill the most gaps. A swap must keep the meal's calories within 10%
@@ -116,7 +117,8 @@ export function improvePlan(meals: PlanMeal[], who: Eater, sex: "male" | "female
       const before = nutrientRows(mealAmounts(current), sex, supp);
       if (!gapsOf(before).length) return current;
       const others = current.filter((_, k) => k !== i);
-      const options = allowedMeals(m.type, who).filter((x, k) => (k + seed + i) % 3 === 0 && x.id !== current[i].id && !others.some((o) => o.id === x.id));
+      const options = allowedMeals(m.type, who).filter((x, k) => (k + seed + i) % 3 === 0 && x.id !== current[i].id && !others.some((o) => o.id === x.id)
+        && (!m.keep || m.keep(x.dishes.map(([d]) => d))));
       let best: { to: PlannedMeal; gain: number } | null = null;
       for (const option of options) {
         const to = sizeMeal(option, m.goalKcal, {}, m.goalProtein);

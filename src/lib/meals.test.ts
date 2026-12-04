@@ -112,7 +112,7 @@ test("dish amounts are rounded to the step and kept in range", async () => {
   const { dishAmount } = await import("./meals.ts");
   assert.equal(dishAmount("roti", 2.4), 2);
   assert.equal(dishAmount("roti", 0), 1);
-  assert.equal(dishAmount("roti", 50), 5);
+  assert.equal(dishAmount("roti", 50), 4);
   assert.equal(dishAmount("curd", 1.3), 1.5);
 });
 

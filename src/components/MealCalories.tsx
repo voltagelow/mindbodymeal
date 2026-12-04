@@ -24,8 +24,8 @@ export function MealCalories({ entries, meal, day, onRemove }: { entries: Entry[
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
                 <span className="tabular-nums">{sum([e]).kcal} kcal</span>
                 {!planItemOf(e.id, day) && <span>added by you</span>}
-                <Link href={`/app/log?day=${day}&edit=${e.id}`} className="text-brand-600">Edit</Link>
-                <button type="button" onClick={() => onRemove(e.id)} aria-label={`Delete ${names}`} className="hover:text-protein">Delete</button>
+                <Link href={`/app/log?day=${day}&edit=${e.id}`} className="inline-flex min-h-11 items-center px-2 text-brand-600">Edit</Link>
+                <button type="button" onClick={() => onRemove(e.id)} aria-label={`Delete ${names}`} className="inline-flex min-h-11 items-center px-2 hover:text-protein">Delete</button>
               </div>
             </li>
           );

@@ -147,3 +147,13 @@ test("only days with at least half the calories logged are used", () => {
   assert.deepEqual(r.used, ["2026-12-04", "2026-12-01"]);
   assert.deepEqual(r.skipped, ["2026-12-03"]);
 });
+
+test("a normal Indian gym day typed in plain words counts for vitamins and minerals", async () => {
+  const { readMeal } = await import("../parse.ts");
+  const day = ["oats with milk, 1 scoop whey protein, 1 banana and 3 boiled eggs", "1 cup rice, 1 katori dal, 150g chicken curry and a bowl of curd",
+    "avocado toast and an apple", "3 chapati, fish curry and mixed vegetables"].flatMap((t) => readMeal(t).items);
+  assert.ok(day.some((i) => i.name.toLowerCase().includes("mixed")), "mixed vegetables is recognised");
+  const a = itemAmounts(day);
+  assert.ok(a.kcal / (a.kcal + a.otherKcal) > 0.95, "nearly all of it is measured");
+  assert.ok(!nutrientRows(a, "male").some((r) => r.status === "unknown"));
+});

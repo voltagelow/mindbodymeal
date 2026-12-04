@@ -12,6 +12,7 @@ import { Card, MacroBar, Ring } from "@/components/ui";
 import { DayPicker, dayFromUrl, dayLabel } from "@/components/DayPicker";
 import { FoodPrompt } from "@/components/FoodPrompt";
 import { PlanChecklist } from "@/components/PlanChecklist";
+import { NextUp } from "@/components/NextUp";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
 const WATER_GOAL = 8;
@@ -32,11 +33,12 @@ function Today({ initialDay }: { initialDay: string }) {
   const t = targets(profile);
   const entries = logs[day] ?? [];
   const record = days[day] ?? EMPTY_DAY;
-  const eaten = withSupplements(sum(entries), record);
+  const eaten = withSupplements(sum(entries), record, entries);
   const burn = burned(record);
   const left = t.kcal - eaten.kcal;
   const glasses = water[day] ?? 0;
   const s = streak(logs);
+  const items = todayItems(profile, day, record);
   const hasBody = record.weightKg !== undefined || record.mood !== undefined || record.sleepHours !== undefined || record.note;
 
   function removeEntry(id: string) {
@@ -75,8 +77,9 @@ function Today({ initialDay }: { initialDay: string }) {
       </div>
 
       {!profile.food && <FoodPrompt />}
+      {profile.food && day === dayKey() && <NextUp profile={profile} day={day} items={items} record={record} entries={entries} eaten={eaten} target={t} />}
 
-      <PlanChecklist key={day} day={day} items={todayItems(profile, day, record)} record={record} entries={entries} onRemove={removeEntry} />
+      <PlanChecklist key={day} day={day} items={items} record={record} entries={entries} onRemove={removeEntry} />
 
       <Card className="!p-4">
         <div className="flex items-center justify-between">

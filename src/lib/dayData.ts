@@ -1,5 +1,5 @@
 // Pure helpers for what a client actually did on a day (no Firebase imports so they are unit-testable).
-import type { Check, DayRecord, LoggedActivity, MealSwap, MealType } from "./types";
+import type { Check, DayRecord, Entry, LoggedActivity, MealSwap, MealType } from "./types";
 import { isDayKey } from "./recordData.ts";
 
 export const MOODS = ["Very low", "Low", "Okay", "Good", "Great"] as const;
@@ -103,8 +103,18 @@ export function applyPatch(current: DayRecord, patch: DayPatch): DayRecord {
   return next as unknown as DayRecord;
 }
 
-/** Adds protein supplements marked Done to what was eaten. */
-export function withSupplements<T extends { kcal: number; protein: number }>(eaten: T, record: DayRecord | undefined): T {
-  const done = Object.values(record?.checks ?? {}).filter((c) => c.status === "done");
+/** Scoops of whey or protein powder already logged as food in these meals (30 g is one scoop). */
+export function proteinPowderLogged(entries: Entry[] = []): number {
+  return entries.flatMap((e) => e.items).filter((i) => i.ref === "i:whey").reduce((n, i) => n + Math.max(1, Math.round((i.refAmount ?? 30) / 30)), 0);
+}
+
+/**
+ * Adds protein supplements marked Done to what was eaten.
+ * If protein powder is already logged in a meal, that many ticked protein supplements aren't added again.
+ */
+export function withSupplements<T extends { kcal: number; protein: number }>(eaten: T, record: DayRecord | undefined, entries?: Entry[]): T {
+  let skip = proteinPowderLogged(entries);
+  const done = Object.values(record?.checks ?? {}).filter((c) => c.status === "done")
+    .filter((c) => !(skip > 0 && (c.protein ?? 0) > 0 && skip--));
   return { ...eaten, kcal: Math.round(eaten.kcal + done.reduce((n, c) => n + (c.kcal ?? 0), 0)), protein: Math.round(eaten.protein + done.reduce((n, c) => n + (c.protein ?? 0), 0)) };
 }

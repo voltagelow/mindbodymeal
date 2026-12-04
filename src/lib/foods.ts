@@ -72,7 +72,7 @@ const NAMES: Record<string, string[]> = {
   kala_chana: ["kala chana", "chana"], curd: ["curd"], poha: ["poha"], upma: ["upma"], dosa: ["dosa", "plain dosa"], paratha: ["paratha", "plain paratha"], aloo_paratha: ["aloo paratha", "potato paratha"], methi_thepla: ["thepla", "methi thepla"],
   besan_chilla: ["chilla", "besan chilla"], moong_chilla: ["moong chilla", "moong dal chilla"], khichdi: ["khichdi", "dal khichdi"], veg_pulao: ["pulao", "veg pulao"], raita: ["raita"], bhindi: ["bhindi"], lauki: ["lauki"], pumpkin: ["kaddu"], beans_poriyal: ["beans", "beans sabzi"],
   baingan: ["baingan", "baingan bharta"], chicken_curry: ["chicken curry", "chicken gravy"], fish_curry: ["fish curry", "machli"], egg_curry: ["egg curry", "anda curry"], egg_bhurji: ["egg bhurji", "anda bhurji"], omelette: ["omelette", "omelet"], keema: ["keema"],
-  daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"],
+  daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"], mix_veg: ["mixed vegetables", "mixed veg", "mix veg", "vegetables", "veggies", "sabzi", "subzi", "veg curry", "vegetable curry"],
   veg_biryani: ["veg biryani", "vegetable biryani"], sarson_saag: ["sarson ka saag", "sarson saag"], chaulai: ["chaulai", "amaranth"], drumstick_sambar: ["drumstick sambar"],
   dates: ["dates", "khajur"], cashews: ["cashews", "kaju"], raisins: ["raisins", "kishmish"], walnuts: ["walnuts", "akhrot"], mango: ["mango", "aam"], pomegranate: ["pomegranate", "anar"],
 };
@@ -93,12 +93,22 @@ FOODS.push(
 
 /** Foods that are a single ingredient: the ingredient and its grams in one unit. */
 const SINGLE: Record<string, [string, number]> = {
-  egg: ["egg", 50], toast: ["bread", 30], banana: ["banana", 118], apple: ["apple", 182], milk: ["milk", 244], potato: ["potato", 173],
+  egg: ["egg", 50], toast: ["bread", 30], oats: ["oats", 44], "protein shake": ["whey", 30], avocado: ["avocado", 100], banana: ["banana", 118], apple: ["apple", 182], milk: ["milk", 244], potato: ["potato", 173],
   "chicken breast": ["chicken", 100], tofu: ["tofu", 100], paneer: ["paneer", 100], almonds: ["almond", 28], "olive oil": ["oil", 14], "soya chunks": ["soya", 50],
 };
+// Close matches, so these count for vitamins and minerals too. Grams are for one unit of the food.
+Object.assign(SINGLE, {
+  orange: ["orange", 131], "peanut butter": ["peanut_butter", 16], "sweet potato": ["sweet_potato", 130], broccoli: ["broccoli", 91],
+  cheese: ["cheese", 28], "greek yogurt": ["curd", 227], "brown rice": ["rice", 55], naan: ["atta", 60], latte: ["milk", 200], butter: ["ghee", 12],
+});
+/** Foods that match one of our dishes: the dish and how many of its units are in one unit of the food. */
+const DISH_MATCH: Record<string, [string, number]> = { "chicken biryani": ["chicken_biryani", 1.35], biryani: ["veg_biryani", 1.75], "mooli paratha": ["mooli_paratha", 1] };
 for (const food of FOODS) {
-  const single = SINGLE[food.keys[0]];
-  if (single && !food.ref) { food.ref = `i:${single[0]}`; food.refAmount = single[1]; }
+  if (food.ref) continue;
+  const key = food.keys.find((k) => SINGLE[k] || DISH_MATCH[k]);
+  if (!key) continue;
+  const [id, n] = SINGLE[key] ?? DISH_MATCH[key];
+  food.ref = SINGLE[key] ? `i:${id}` : `d:${id}`; food.refAmount = n;
 }
 
 const BY_KEY = new Map<string, Food>();

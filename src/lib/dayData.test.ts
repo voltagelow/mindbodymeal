@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Profile } from "./types.ts";
-import { applyPatch, EMPTY_DAY, parseDay, withSupplements } from "./dayData.ts";
+import { applyPatch, EMPTY_DAY, parseDay, proteinPowderLogged, withSupplements } from "./dayData.ts";
 import { matchChecks, planAccess, proteinGap, planEntryId, planItemOf, suggestedPlan, todayItems } from "./dayPlan.ts";
 
 const check = { status: "done" as const, title: "Oats", at: 1 };
@@ -137,4 +137,29 @@ test("a future day can be planned on its own", () => {
   const record = { ...EMPTY_DAY, swaps: { lunch: { meal: lunch.planned!.id, extras: [{ dish: "papaya", n: 1 }] } } };
   assert.ok(todayItems(profile, tomorrow, record).find((i) => i.meal === "lunch")!.planned!.portions.some((p) => p.extra));
   assert.ok(!todayItems(profile, today).find((i) => i.meal === "lunch")!.planned!.portions.some((p) => p.extra));
+});
+
+test("whey logged in a meal and ticked as a supplement counts once", () => {
+  const rec = { ...EMPTY_DAY, checks: { "supp-whey_1": { status: "done" as const, title: "Whey", at: 1, protein: 24, kcal: 120 } } };
+  const eaten = { kcal: 500, protein: 40 };
+  const whey = { name: "Whey", qty: "1 scoop", kcal: 120, protein: 24, carbs: 3, fat: 1.5, ref: "i:whey", refAmount: 30 };
+  const entries = [{ id: "e1", time: 1, meal: "breakfast" as const, text: "whey", items: [whey] }];
+  assert.deepEqual(withSupplements(eaten, rec, entries), eaten);
+  assert.deepEqual(withSupplements(eaten, rec, []), { kcal: 620, protein: 64 });
+  assert.equal(proteinPowderLogged(entries), 1);
+});
+
+test("plans look like real food: no repeats, at most 4 rotis, and meat, fish or egg every day for those who eat it", async () => {
+  const { hasAnimalFood, hasTofu } = await import("./meals.ts");
+  const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
+  const gym: Profile = { name: "A", sex: "male", age: 28, heightCm: 178, weightKg: 75, goal: "gain", diet: "omnivore", activity: "active", food };
+  let tofu = 0;
+  for (let i = 1; i <= 14; i++) {
+    const meals = todayItems(gym, `2026-12-${String(i).padStart(2, "0")}`).flatMap((x) => (x.planned ? [x.planned] : []));
+    assert.equal(new Set(meals.map((m) => m.id)).size, meals.length, "no meal twice in a day");
+    assert.ok(meals.some((m) => hasAnimalFood(m.portions.map((p) => p.dish))), "meat, fish or egg every day");
+    for (const m of meals) for (const p of m.portions) if (p.dish.includes("roti")) assert.ok(p.n <= 4);
+    tofu += meals.filter((m) => hasTofu(m.portions.map((p) => p.dish))).length;
+  }
+  assert.ok(tofu <= 6, `tofu ${tofu} times in 2 weeks`);
 });

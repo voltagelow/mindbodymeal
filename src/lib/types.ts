@@ -4,7 +4,7 @@ export type Diet = "omnivore" | "vegetarian" | "eggetarian" | "vegan" | "pescata
 export type Activity = "sedentary" | "light" | "moderate" | "active";
 export type AvatarId = "woman" | "man" | "person" | "fox" | "cat" | "panda" | "sun" | "leaf" | "moon" | "mountain" | "wave";
 export type Gender = "woman" | "man" | "nonbinary" | "prefer-not-to-say";
-export type SupplementTiming = "morning" | "empty-stomach" | "with-meal" | "afternoon" | "before-workout" | "evening" | "bedtime" | "unsure";
+export type SupplementTiming = "morning" | "empty-stomach" | "with-meal" | "afternoon" | "before-workout" | "after-workout" | "evening" | "bedtime" | "unsure";
 
 export interface Supplement {
   name: string;
