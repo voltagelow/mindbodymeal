@@ -127,11 +127,14 @@ export function dishAllowed(id: string, who: Eater): boolean {
   const avoid = new Set<string>([...who.food.unavailable, ...who.food.avoid.flatMap(matchIngredients)]);
   const named = who.food.avoid.flatMap(words);
   if (words(dish.name).some((w) => named.includes(w) && w !== "no")) return false;
-  return dish.parts.every(([p]) => {
-    const ing: Ingredient = INGREDIENTS[p];
-    return KINDS[who.diet].includes(ing.kind) && (who.diet !== "jain" || ing.jain) && !avoid.has(p)
-      && !ing.allergens.some((a) => who.food.allergies.includes(a));
-  });
+  return dish.parts.every(([p]) => ingredientAllowed(p, who, avoid));
+}
+
+/** Whether an ingredient suits a person's diet, allergies and the foods they avoid or can't get. */
+export function ingredientAllowed(id: IngredientId, who: Eater, avoid = new Set<string>([...who.food.unavailable, ...who.food.avoid.flatMap(matchIngredients)])): boolean {
+  const ing: Ingredient = INGREDIENTS[id];
+  return KINDS[who.diet].includes(ing.kind) && (who.diet !== "jain" || ing.jain) && !avoid.has(id)
+    && !ing.allergens.some((a) => who.food.allergies.includes(a));
 }
 export const dishSwaps = (id: string, who: Eater) => (DISHES[id]?.alt ?? []).filter((a) => dishAllowed(a, who));
 
@@ -141,7 +144,7 @@ export function dishFood(id: string, n: number): FoodItem {
   const plural = n > 1 && !DISHES[id].unit.endsWith("s") ? "s" : "";
   return { name: DISHES[id].name, qty: `${n} ${DISHES[id].unit}${plural}`, kcal: Math.round(t[0]), protein: +t[1].toFixed(1), carbs: +t[2].toFixed(1), fat: +t[3].toFixed(1) };
 }
-export interface Portion { dish: string; food: FoodItem }
+export interface Portion { dish: string; n: number; food: FoodItem }
 export interface PlannedMeal { id: string; title: string; portions: Portion[]; kcal: number; protein: number; allergens: Allergen[] }
 
 /** Dishes that are mostly protein: at least a fifth of their calories. */
@@ -156,7 +159,8 @@ export function sizeMeal(meal: Meal, goalKcal: number, parts: Record<string, str
   const base = meal.dishes.map(([d, n], i): [string, number] => [parts[i] ?? d, n]);
   const portion = ([dish, n]: [string, number], f: number) => {
     const { step, max } = DISHES[dish];
-    return { dish, food: dishFood(dish, Math.min(max, Math.max(step, Math.round((n * f) / step) * step))) };
+    const count = Math.min(max, Math.max(step, Math.round((n * f) / step) * step));
+    return { dish, n: count, food: dishFood(dish, count) };
   };
   let best: Portion[] = [];
   let gap = Infinity;

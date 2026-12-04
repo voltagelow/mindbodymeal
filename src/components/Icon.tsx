@@ -4,6 +4,7 @@ const PATHS = {
   plan: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>,
   ask: <path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.6-4.4A7.5 7.5 0 1 1 20 11.5Z" />,
   progress: <path d="M4 20h16M7 20v-6M12 20V9M17 20V4" />,
+  nutrition: <path d="M5 19C5 11 11 5 19 5c0 8-6 14-14 14ZM5 19l7-7" />,
   supplement: <><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)" /><path d="m9.2 9.2 5.6 5.6" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
   meal: <path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5.500S15.500 3 17 3Z" />,
