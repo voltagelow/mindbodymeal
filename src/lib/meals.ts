@@ -148,6 +148,16 @@ export function dishFood(id: string, n: number): FoodItem {
 export interface Portion { dish: string; n: number; food: FoodItem; extra?: boolean }
 export interface PlannedMeal { id: string; title: string; portions: Portion[]; kcal: number; protein: number; allergens: Allergen[] }
 
+/**
+ * How far a meal is from its goals: 0 is a perfect fit. Being off on calories counts once.
+ * A protein shortfall counts double. Going more than 5% over on calories counts triple.
+ * Going more than 20% over on protein counts half: it isn't harmful, but it crowds out other food.
+ */
+export function fitGap(kcal: number, protein: number, goalKcal: number, goalProtein: number): number {
+  return Math.abs(kcal - goalKcal) / goalKcal + 2 * Math.max(0, goalProtein - protein) / goalProtein
+    + 3 * Math.max(0, kcal / goalKcal - 1.05) + 0.5 * Math.max(0, protein / goalProtein - 1.2);
+}
+
 /** Dishes that are mostly protein: at least a fifth of their calories. */
 const proteinDish = (id: string) => { const f = dishFood(id, 1); return f.kcal > 0 && (f.protein * 4) / f.kcal >= 0.2; };
 const FACTORS = Array.from({ length: 9 }, (_, i) => 0.5 + i * 0.25);
@@ -169,11 +179,7 @@ export function sizeMeal(meal: Meal, goalKcal: number, parts: Record<string, str
     const portions = base.map((d) => portion(d, proteinDish(d[0]) ? fp : fc));
     const kcal = portions.reduce((a, p) => a + p.food.kcal, 0);
     let g = Math.abs(kcal - goalKcal) / goalKcal;
-    if (goalProtein) {
-      const protein = portions.reduce((a, p) => a + p.food.protein, 0);
-      // A protein shortfall counts double. Going more than 5% over the calorie goal counts triple.
-      g += 2 * Math.max(0, goalProtein - protein) / goalProtein + 3 * Math.max(0, kcal / goalKcal - 1.05);
-    }
+    if (goalProtein) g += fitGap(kcal, portions.reduce((a, p) => a + p.food.protein, 0), goalKcal, goalProtein) - Math.abs(kcal - goalKcal) / goalKcal;
     if (g < gap - 1e-9) { gap = g; best = portions; }
   }
   return {
@@ -233,8 +239,9 @@ export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: num
   if (pool.length > 1) pool = pool.filter((m) => m.id !== notId);
   if (!pool.length) return null;
   if (!goalProtein) return sizeMeal(pool[seed % pool.length], goalKcal);
-  // Keep the meals that come closest to the protein goal, and still vary the day.
-  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein)).sort((x, y) => y.protein - x.protein);
+  // Keep the meals that fit the calorie and protein goals best, and still vary the day.
+  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein))
+    .sort((x, y) => fitGap(x.kcal, x.protein, goalKcal, goalProtein) - fitGap(y.kcal, y.protein, goalKcal, goalProtein));
   const top = sized.slice(0, Math.max(3, Math.ceil(sized.length / 2)));
   return top[seed % top.length];
 }

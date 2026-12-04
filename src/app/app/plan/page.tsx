@@ -18,6 +18,7 @@ import { ESTIMATES_TEXT } from "@/components/Estimates";
 import { PlanNutrition } from "@/components/PlanNutrition";
 import { AddFood } from "@/components/AddFood";
 import { AddTo } from "@/components/AddTo";
+import { GoalBar } from "@/components/GoalBar";
 import { dayLabel, shiftDay } from "@/components/DayPicker";
 
 const MARKED = { done: "Done", changed: "Changed", skipped: "Skipped" };
@@ -114,7 +115,8 @@ export default function Plan() {
             </button>
           ))}
         </div>
-        {total > 0 && <p className="text-sm text-muted">Meals ≈ {total.toLocaleString()} kcal and {protein + supplementProtein} g protein{supplementProtein > 0 && ` (${supplementProtein} g from your supplements)`}. Your target is {t.kcal.toLocaleString()} kcal and {t.protein} g protein.</p>}
+        <GoalBar profile={profile} />
+        {total > 0 && <p className="text-sm text-muted">This plan gives ≈ <strong className="text-fg">{total.toLocaleString()} of {t.kcal.toLocaleString()} kcal</strong> and <strong className="text-fg">{protein + supplementProtein} of {t.protein} g protein</strong>{supplementProtein > 0 && ` (${supplementProtein} g from your supplements)`}.</p>}
       </header>
       {!profile.food && <FoodPrompt />}
       {profile.food && (

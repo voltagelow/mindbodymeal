@@ -114,3 +114,21 @@ test("dish amounts are rounded to the step and kept in range", async () => {
   assert.equal(dishAmount("roti", 50), 5);
   assert.equal(dishAmount("curd", 1.3), 1.5);
 });
+
+test("fit is perfect at the goals, and protein far over the goal counts against a meal", async () => {
+  const { fitGap } = await import("./meals.ts");
+  assert.equal(fitGap(500, 30, 500, 30), 0);
+  assert.equal(fitGap(500, 36, 500, 30), 0, "up to 20% over on protein is fine");
+  assert.ok(fitGap(500, 45, 500, 30) > 0, "50% over is not");
+  assert.ok(fitGap(500, 20, 500, 30) > fitGap(500, 45, 500, 30), "a shortfall counts more than going over");
+});
+
+test("meals land near both goals when the goals can be met", () => {
+  const who = { diet: "omnivore" as const, food: none };
+  let inRange = 0;
+  for (let seed = 0; seed < 20; seed++) {
+    const m = pickMeal("lunch", who, 620, seed, undefined, undefined, 30)!;
+    if (m.protein >= 27 && m.protein <= 38 && Math.abs(m.kcal - 620) / 620 <= 0.15) inRange++;
+  }
+  assert.ok(inRange >= 16, `${inRange} of 20 lunches near both goals`);
+});
