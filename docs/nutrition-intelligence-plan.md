@@ -323,3 +323,12 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
   In every case protein went up and calories stayed about the same.
 - **My Plan shows "N of 16 nutrient goals hit"**, plus up to two one-tap swaps and two small add-ons that fit the calories left. Low nutrients, and going over the saturated-fat limit, count double. Vitamin D isn't chased with food.
 - **The Nutrition page** now has a big headline number, one sentence on what matters most, a bar split by status, and grouped rows you can tap for details. Each status has its own colour, icon and word, and the colours were checked for colour blindness.
+
+### What phase 2c built (editing the plan)
+
+- **Plan up to 7 days ahead.** My Plan has a day picker for today and the next 6 days. Each day keeps its own changes. On the day itself, you tick meals off in Today.
+- **Change amounts.** Each portion has − and + buttons, within the dish's own limits.
+- **Add food.** Each meal has "+ Add food", which opens a searchable list of foods that suit you. You can add up to 6 foods per meal. The suggested add-ons and protein ideas have "Add to: Breakfast / Lunch / …" buttons. Added foods are marked "Added", can be removed, and stay if you change the main meal.
+- **Ticking a meal in Today logs everything in it**, including added foods and changed amounts, so "What I ate" counts them.
+- **More swap choices.** The swap list now shows every meal that suits you, five at first, then "Show all". Each option shows how it changes your nutrient goals, and each single-dish swap shows its real change in calories and protein. More dishes now have stand-ins, such as curd → raita, chaas or sprouts.
+- **Storage.** All of this is saved in the existing meal choice for that day: `sizes` by position and `extras` as a list. Database rules don't change. A new choice replaces the old one whole.

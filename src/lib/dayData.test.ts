@@ -90,3 +90,50 @@ test("the plan counts supplement calories and shows a protein gap with suitable 
   assert.ok(ideas.some((f) => /soya|tofu/i.test(f.name)), "a vegan who can eat soy is offered soya or tofu");
   assert.equal(proteinGap({ ...base, food: undefined }, items), null);
 });
+
+test("a meal keeps the person's portion sizes and added foods, and Today logs them", () => {
+  const day = "2026-11-05";
+  const lunch = todayItems(profile, day).find((i) => i.meal === "lunch")!;
+  const first = lunch.planned!.portions[0];
+  const swaps = { lunch: { meal: lunch.planned!.id, sizes: { 0: first.n + 1 }, extras: [{ dish: "guava", n: 1 }] } };
+  const record = { ...EMPTY_DAY, swaps };
+  assert.ok(parseDay(day, record), "the record is valid");
+  const changed = todayItems(profile, day, record).find((i) => i.meal === "lunch")!;
+  assert.equal(changed.planned!.id, lunch.planned!.id, "the planner leaves a meal the person changed");
+  assert.equal(changed.planned!.portions[0].n, first.n + 1);
+  const extra = changed.planned!.portions.at(-1)!;
+  assert.equal(extra.dish, "guava");
+  assert.equal(extra.extra, true);
+  // What Today saves when the meal is ticked includes the added food, with its recipe.
+  assert.ok(changed.foods!.some((f) => f.ref === "d:guava"));
+  assert.equal(changed.kcal, changed.planned!.portions.reduce((n, p) => n + p.food.kcal, 0));
+});
+
+test("added foods that don't suit the person are left out, and amounts stay in range", () => {
+  const day = "2026-11-05";
+  const lunch = todayItems(profile, day).find((i) => i.meal === "lunch")!;
+  // The profile is vegan, so an added egg is ignored. A huge size is cut to the dish's limit.
+  const record = { ...EMPTY_DAY, swaps: { lunch: { meal: lunch.planned!.id, sizes: { 0: 19 }, extras: [{ dish: "boiled_egg", n: 2 }] } } };
+  const changed = todayItems(profile, day, record).find((i) => i.meal === "lunch")!;
+  assert.ok(!changed.planned!.portions.some((p) => p.dish === "boiled_egg"));
+  const first = changed.planned!.portions[0];
+  assert.ok(first.n <= 5);
+});
+
+test("parseDay checks portion sizes and added foods", () => {
+  const ok = (swap: unknown) => parseDay("2026-11-05", { ...EMPTY_DAY, swaps: { lunch: swap } }) !== null;
+  assert.ok(ok({ meal: "x", sizes: { 0: 2 }, extras: [{ dish: "curd", n: 1 }] }));
+  assert.ok(!ok({ meal: "x", sizes: { 0: 0 } }), "size 0");
+  assert.ok(!ok({ meal: "x", sizes: { a: 1 } }), "bad position");
+  assert.ok(!ok({ meal: "x", extras: [{ dish: "Curd!", n: 1 }] }), "bad dish id");
+  assert.ok(!ok({ meal: "x", extras: Array.from({ length: 7 }, () => ({ dish: "curd", n: 1 })) }), "too many");
+  assert.ok(!ok({ meal: "x", extras: { dish: "curd", n: 1 } }), "not a list");
+});
+
+test("a future day can be planned on its own", () => {
+  const today = "2026-11-05", tomorrow = "2026-11-06";
+  const lunch = todayItems(profile, tomorrow).find((i) => i.meal === "lunch")!;
+  const record = { ...EMPTY_DAY, swaps: { lunch: { meal: lunch.planned!.id, extras: [{ dish: "papaya", n: 1 }] } } };
+  assert.ok(todayItems(profile, tomorrow, record).find((i) => i.meal === "lunch")!.planned!.portions.some((p) => p.extra));
+  assert.ok(!todayItems(profile, today).find((i) => i.meal === "lunch")!.planned!.portions.some((p) => p.extra));
+});

@@ -24,8 +24,13 @@ export interface Supplement {
 }
 
 export interface FoodPrefs { allergies: string[]; avoid: string[]; regions: string[]; unavailable: string[] }
-/** A chosen meal, with any dishes replaced by position. */
-export interface MealSwap { meal: string; parts?: Record<string, string> }
+/** A food added to a planned meal: a dish id and how many of its units. */
+export interface ExtraDish { dish: string; n: number }
+/**
+ * The person's own version of a meal: which meal, any dishes replaced by position,
+ * portion sizes changed by position, and foods added.
+ */
+export interface MealSwap { meal: string; parts?: Record<string, string>; sizes?: Record<string, number>; extras?: ExtraDish[] }
 
 export interface Profile {
   name: string;

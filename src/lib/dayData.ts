@@ -36,11 +36,26 @@ function parseActivity(v: unknown): LoggedActivity | null {
   return { name: v.name, minutes: v.minutes, at: v.at, ...(v.kcal !== undefined ? { kcal: v.kcal as number } : {}) };
 }
 
+export const MAX_EXTRAS = 6;
+const isDishId = (d: unknown): d is string => typeof d === "string" && /^[a-z_]{1,30}$/.test(d);
+
 function parseSwap(v: unknown): MealSwap | null {
   if (!isRecord(v) || !isText(v.meal, 120)) return null;
-  if (v.parts === undefined) return { meal: v.meal };
-  if (!isRecord(v.parts) || !Object.entries(v.parts).every(([i, d]) => /^[0-9]$/.test(i) && typeof d === "string" && /^[a-z_]{1,30}$/.test(d))) return null;
-  return { meal: v.meal, parts: v.parts as Record<string, string> };
+  const out: MealSwap = { meal: v.meal };
+  if (v.parts !== undefined) {
+    if (!isRecord(v.parts) || !Object.entries(v.parts).every(([i, d]) => /^[0-9]$/.test(i) && isDishId(d))) return null;
+    out.parts = v.parts as Record<string, string>;
+  }
+  if (v.sizes !== undefined) {
+    if (!isRecord(v.sizes) || !Object.entries(v.sizes).every(([i, n]) => /^[0-9]$/.test(i) && inRange(n, 0.25, 20))) return null;
+    out.sizes = v.sizes as Record<string, number>;
+  }
+  if (v.extras !== undefined) {
+    if (!Array.isArray(v.extras) || v.extras.length > MAX_EXTRAS
+      || !v.extras.every((x) => isRecord(x) && isDishId(x.dish) && inRange(x.n, 0.25, 20))) return null;
+    out.extras = (v.extras as { dish: string; n: number }[]).map((x) => ({ dish: x.dish, n: x.n }));
+  }
+  return out;
 }
 
 function parseMap<T>(v: unknown, max: number, parse: (x: unknown) => T | null): Record<string, T> | null {

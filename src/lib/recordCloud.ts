@@ -100,9 +100,10 @@ export async function changeWater(uid: string, day: string, delta: number): Prom
 
 /** Merges only the changed values, so edits on two devices don't overwrite each other. */
 export async function changeDay(uid: string, day: string, patch: DayPatch): Promise<void> {
-  // A new swap replaces the old one whole: merging would keep its old dish changes.
+  // A new swap replaces the old one whole: merging would keep its old dish, size and added-food changes.
+  const cleared = () => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, null]));
   const swaps = patch.swaps && Object.fromEntries(Object.entries(patch.swaps).map(([type, s]) => [type,
-    s && { meal: s.meal, parts: { ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, null])), ...s.parts } }]));
+    s && { meal: s.meal, parts: { ...cleared(), ...s.parts }, sizes: { ...cleared(), ...s.sizes }, extras: s.extras?.length ? s.extras : null }]));
   patch = swaps ? { ...patch, swaps: swaps as DayPatch["swaps"] } : patch;
   const data = JSON.parse(JSON.stringify(patch), (_key, value) => (value === null ? deleteField() : value));
   await setDoc(doc(firestore(uid), "users", uid, "days", day), { ...data, updatedAt: serverTimestamp() }, { merge: true });
