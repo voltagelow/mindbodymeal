@@ -4,9 +4,10 @@ import type { PlanItem } from "@/lib/dayPlan";
 import type { Eater } from "@/lib/meals";
 import { mealAmounts, nutrientRows } from "@/lib/nutrition/analyse";
 import { addIdeas, swapIdeas, type Change } from "@/lib/nutrition/suggest";
-import type { MealSwap } from "@/lib/types";
+import type { MealSwap, MealType } from "@/lib/types";
 import { Card, GhostBtn } from "@/components/ui";
 import { GoalsSummary } from "@/components/NutrientViews";
+import { AddTo } from "@/components/AddTo";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const signed = (n: number, unit: string) => `${n >= 0 ? "+" : "−"}${Math.abs(Math.round(n))}${unit}`;
@@ -32,10 +33,13 @@ interface Props {
   /** Items that can't be swapped: marked in Today, or a coach's plan. */
   locked: (item: PlanItem) => boolean;
   onSwap: (item: PlanItem, swap: MealSwap) => void;
+  /** Adds a food to one of the day's meals. */
+  onAdd: (type: MealType, dish: string, n: number) => void;
+  caption: string;
 }
 
 /** Which nutrient goals today's plan hits, and the changes that would hit more. */
-export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap }: Props) {
+export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap, onAdd, caption }: Props) {
   const meals = items.filter((i) => i.planned && i.meal);
   if (!meals.length) return null;
   const planned = meals.map((i) => i.planned!);
@@ -44,7 +48,7 @@ export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap }: Pro
   const adds = addIdeas(planned, who, sex, kcalLeft);
   return (
     <Card className="!p-4">
-      <GoalsSummary rows={rows} caption="Today's plan">
+      <GoalsSummary rows={rows} caption={caption}>
         <Link href="/app/nutrition" className="mt-2 inline-block text-sm font-medium text-brand-600">See each nutrient</Link>
       </GoalsSummary>
       {(swaps.length > 0 || adds.length > 0) && (
@@ -67,13 +71,13 @@ export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap }: Pro
             })}
             {adds.map((a) => (
               <li key={a.dish} className="text-sm">
-                <p><span className="font-medium">Add {a.name.toLowerCase()}</span>, {a.qty}, to any meal
+                <p><span className="font-medium">Add {a.name.toLowerCase()}</span>, {a.qty}
                   <span className="text-muted"> (+{a.kcal} kcal, +{Math.round(a.protein)} g protein)</span></p>
                 <Changes changes={a.changes} />
+                <AddTo items={meals.filter((i) => !locked(i))} onAdd={(type) => onAdd(type, a.dish, a.n)} name={a.name} />
               </li>
             ))}
           </ul>
-          {adds.length > 0 && <p className="mt-2 text-xs text-muted">When you eat an add-on, log it in Today so it counts.</p>}
         </div>
       )}
     </Card>

@@ -97,3 +97,20 @@ test("with a protein goal, portions put protein first without going far over cal
 test("portions stay realistic", () => {
   for (const d of Object.values(DISHES)) if (d.unit === "katori") assert.ok(d.max <= 4, d.name);
 });
+
+test("the swap list offers every suitable meal, closest first", async () => {
+  const { mealOptions } = await import("./meals.ts");
+  const who = { diet: "vegetarian" as const, food: none };
+  const current = pickMeal("lunch", who, 600, 0)!;
+  const all = mealOptions("lunch", who, 600, current);
+  assert.equal(all.length, allowedMeals("lunch", who).length - 1);
+  assert.deepEqual(similarMeals("lunch", who, 600, current).map((m) => m.id), all.slice(0, 5).map((m) => m.id));
+});
+
+test("dish amounts are rounded to the step and kept in range", async () => {
+  const { dishAmount } = await import("./meals.ts");
+  assert.equal(dishAmount("roti", 2.4), 2);
+  assert.equal(dishAmount("roti", 0), 1);
+  assert.equal(dishAmount("roti", 50), 5);
+  assert.equal(dishAmount("curd", 1.3), 1.5);
+});

@@ -128,3 +128,45 @@ test("My Plan shows the nutrient goals it hits, and a swap idea can be applied",
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("plan a day: add a food, change a portion, and plan tomorrow separately", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
+  await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } },
+    JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
+  await page.goto("/app/plan");
+  const lunch = page.locator("li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  const kcal = async () => Number((await lunch.getByText(/kcal ·/).last().innerText()).match(/([\d,]+) kcal/)![1].replace(",", ""));
+
+  // Add a food to lunch.
+  const before = await kcal();
+  await lunch.getByRole("button", { name: "+ Add food" }).click();
+  await lunch.getByLabel("Add a food to this meal").fill("guava");
+  await lunch.getByRole("button", { name: /Guava/ }).click();
+  await expect(lunch.getByText("Added")).toBeVisible();
+  expect(await kcal()).toBeGreaterThan(before);
+
+  // Change a portion.
+  const withGuava = await kcal();
+  await lunch.getByRole("button", { name: "More Guava" }).click();
+  await expect.poll(kcal).toBeGreaterThan(withGuava);
+
+  // Picking a different meal keeps the added food.
+  await lunch.getByRole("button", { name: "Swap Lunch" }).click();
+  await lunch.getByRole("button", { name: /nutrient goal/ }).first().click();
+  await expect(lunch.getByText("Added")).toBeVisible();
+
+  // Tomorrow is planned on its own.
+  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await expect(page.getByText("Plan for Tomorrow")).toBeVisible();
+  await expect(page.getByText("Added")).toHaveCount(0);
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(lunch.getByText("Added")).toBeVisible();
+
+  // Remove it again.
+  await lunch.getByRole("button", { name: "Remove Guava" }).click();
+  await expect(lunch.getByText("Added")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
