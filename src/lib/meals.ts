@@ -76,7 +76,7 @@ export const DISHES: Record<string, Dish> = {
   paratha: D("Plain paratha", "piece", 1, 3, "atta:40 oil:5", "roti aloo_paratha"), aloo_paratha: D("Aloo paratha", "piece", 1, 3, "atta:45 potato:60 oil:6", "paratha methi_thepla"), methi_thepla: D("Methi thepla", "piece", 1, 4, "atta:30 besan:5 methi:20 oil:4", "paratha roti"),
   omelette: D("Two-egg masala omelette", "serving", 0.5, 2, "egg:100 onion:20 tomato:15 oil:4", "egg_bhurji besan_chilla"), boiled_egg: D("Boiled egg", "egg", 1, 4, "egg:50", ""), toast: D("Brown bread toast", "slice", 1, 4, "bread:28", "roti"),
   oats_milk: D("Oats with milk and banana", "bowl", 0.5, 2.5, "oats:40 milk:150 banana:50", "oats_soy"), oats_soy: D("Oats with soy milk and banana", "bowl", 0.5, 2.5, "oats:40 soy_milk:150 banana:50", "oats_milk"), ragi_porridge: D("Ragi porridge with jaggery", "bowl", 0.5, 2.5, "ragi:35 jaggery:10", "oats_soy oats_milk"), sabudana: D("Sabudana khichdi", "plate", 0.5, 2, "sabudana:50 peanut:15 potato:30 oil:6", "poha"),
-  khichdi: D("Moong dal khichdi", "katori", 0.5, 5, "rice:30 moong:20 oil:4", "daliya_veg"), veg_pulao: D("Vegetable pulao", "katori", 0.5, 4, "rice:45 peas:25 carrot:15 beans:15 onion:15 oil:5", "rice khichdi"), lemon_rice: D("Lemon rice", "katori", 0.5, 4, "rice:45 peanut:6 oil:5 lemon:8 mustard:0.5", "rice veg_pulao"), curd_rice: D("Curd rice", "katori", 0.5, 4, "rice:40 curd:80 mustard:0.3 oil:2", "lemon_rice rice"),
+  khichdi: D("Moong dal khichdi", "katori", 0.5, 3, "rice:30 moong:20 oil:4", "daliya_veg"), veg_pulao: D("Vegetable pulao", "katori", 0.5, 4, "rice:45 peas:25 carrot:15 beans:15 onion:15 oil:5", "rice khichdi"), lemon_rice: D("Lemon rice", "katori", 0.5, 4, "rice:45 peanut:6 oil:5 lemon:8 mustard:0.5", "rice veg_pulao"), curd_rice: D("Curd rice", "katori", 0.5, 4, "rice:40 curd:80 mustard:0.3 oil:2", "lemon_rice rice"),
   dhokla: D("Dhokla", "piece", 1, 6, "besan:15 oil:1.5 mustard:0.3 hing:0.05", "chana_roast"), sprout_chaat: D("Sprouts chaat", "katori", 0.5, 2, "sprouts:100 onion:20 tomato:20 lemon:5", "chana_chaat"), chana_chaat: D("Kala chana chaat", "katori", 0.5, 2, "black_chana:30 tomato:20 cucumber:20 lemon:5", "sprout_chaat"),
   chana_roast: D("Roasted chana", "handful", 0.5, 2, "black_chana:25", "peanuts makhana"), peanuts: D("Roasted peanuts", "handful", 0.5, 2, "peanut:20", "chana_roast makhana"), makhana: D("Roasted makhana", "bowl", 0.5, 2, "makhana:20 oil:3", "chana_roast"), almonds: D("Almonds", "almond", 2, 20, "almond:1.2", "chana_roast"), bhel: D("Dry bhel", "bowl", 0.5, 2, "murmura:25 peanut:8 onion:20 tomato:20", "chana_chaat"), til_laddu: D("Til laddu", "piece", 1, 3, "sesame:12 jaggery:10", "almonds"),
   banana: D("Banana", "fruit", 0.5, 2, "banana:100", "apple guava papaya"), apple: D("Apple", "fruit", 0.5, 2, "apple:150", "banana guava papaya"), guava: D("Guava", "fruit", 0.5, 2, "guava:120", "apple banana papaya"), papaya: D("Papaya", "katori", 0.5, 3, "papaya:150", "apple guava banana"),
@@ -92,11 +92,14 @@ const B: MealType[] = ["breakfast"], S: MealType[] = ["snack"];
 export const MEALS: Meal[] = [
   M(B, "W", "poha:1 guava:1"), M(B, "S", "upma:1 papaya:1"), M(B, "S", "idli:3 sambar:1 coconut_chutney:1"), M(B, "S", "dosa:2 sambar:1 tomato_chutney:1"), M(B, "S", "pesarattu:2 tomato_chutney:1"), M(B, "S", "uttapam:2 coconut_chutney:1"),
   M(B, "N", "besan_chilla:2 curd:1"), M(B, "N", "moong_chilla:2 tomato_chutney:1"), M(B, "X", "plain_chilla:2 papaya:1"), M(B, "N", "aloo_paratha:1 curd:1"), M(B, "W", "methi_thepla:3 curd:1"), M(B, "N", "paratha:1 paneer_bhurji:1"),
+  M(B, "X", "moong_chilla:2 curd:1"), M(B, "X", "plain_chilla:2 curd:1"),
   M(B, "X", "jain_poha:1 banana:1"), M(B, "X", "daliya_veg:2 apple:1"), M(B, "X", "oats_milk:1 almonds:6"), M(B, "X", "oats_soy:1"), M(B, "S", "ragi_porridge:1 banana:1"), M(B, "W", "sabudana:1 guava:1"), M(B, "X", "omelette:1 toast:2"), M(B, "N", "egg_bhurji:1 roti:2"),
   M(LD, "N", "roti:3 dal:1 bhindi:1 salad:1"), M(LD, "N", "roti:3 masoor_dal:1 aloo_gobi:1"), M(LD, "N", "rajma:1 rice:2 salad:1"), M(LD, "N", "chole:1 roti:3 salad:1"), M(LD, "N", "palak_paneer:1 roti:3"), M(LD, "N", "palak_tofu:1 roti:3"), M(LD, "N", "kadhi:1 rice:2 cabbage:1"), M(LD, "N", "lobia:1 rice:2 salad:1"),
-  M(LD, "N", "soya_curry:1 roti:3 salad:1"), M(LD, "N", "paneer_bhurji:1 roti:3"), M(LD, "N", "tofu_bhurji:1 roti:3"), M(LD, "N", "mushroom:1 roti:3 moong_dal:1"), M(LD, "N", "chana_dal:1 roti:3 methi_aloo:1"), M(LD, "X", "plain_dal:1 rice:2 lauki:1"), M(LD, "X", "jain_paneer:1 roti:3 salad:1"), M(LD, "X", "kala_chana:1 rice:2 salad:1"),
+  M(LD, "N", "soya_curry:1 roti:3 salad:1"), M(LD, "N", "paneer_bhurji:1 roti:3"), M([...B, ...LD], "N", "tofu_bhurji:1 roti:3"), M(LD, "N", "mushroom:1 roti:3 moong_dal:1"), M(LD, "N", "chana_dal:1 roti:3 methi_aloo:1"), M(LD, "X", "plain_dal:1 rice:2 lauki:1"), M(LD, "X", "jain_paneer:1 roti:3 salad:1"), M(LD, "X", "kala_chana:1 rice:2 salad:1"),
   M(LD, "X", "tofu_capsicum:1 jowar_roti:3"), M(LD, "X", "plain_dal:1 roti:3 pumpkin:1"), M(LD, "W", "bajra_roti:2 baingan:1 moong_dal:1"), M(LD, "W", "jowar_roti:3 dal:1 cabbage:1"), M(LD, "S", "sambar:1 rice:2 beans_poriyal:1"), M(LD, "S", "curd_rice:2 beans_poriyal:1"), M(LD, "S", "lemon_rice:2 moong_dal:1 salad:1"), M(LD, "S", "ragi_roti:3 dal:1 beans_poriyal:1"),
+  M(LD, "X", "soya_curry:1 rice:2 salad:1"), M(LD, "X", "tofu_capsicum:1 roti:3 plain_dal:1"), M(LD, "X", "jain_paneer:1 rice:2 plain_dal:1"),
   M(LD, "X", "khichdi:2 curd:1"), M(LD, "X", "khichdi:2 lauki:1"), M(LD, "X", "veg_pulao:2 raita:1 chana_dal:1"), M(LD, "N", "chicken_curry:1 roti:3 salad:1"), M(LD, "N", "tandoori_chicken:2 roti:2 salad:1"), M(LD, "X", "chicken_curry:1 rice:2 salad:1"), M(LD, "N", "keema:1 roti:3 salad:1"), M(LD, "E", "fish_curry:1 rice:2 masoor_dal:1"), M(LD, "S", "prawn_curry:1 rice:2 salad:1"), M(LD, "X", "egg_curry:1 rice:2 salad:1"), M(LD, "E", "masoor_dal:1 rice:2 baingan:1"), M(LD, "E", "pumpkin:1 plain_dal:1 rice:2 salad:1"),
+  M(S, "X", "curd:1 chana_roast:1"), M(S, "X", "chana_chaat:1 chaas:1"),
   M(S, "X", "banana:1"), M(S, "X", "apple:1 peanuts:0.5"), M(S, "X", "guava:1 almonds:8"), M(S, "X", "chana_roast:1"), M(S, "N", "makhana:1"), M(S, "X", "sprout_chaat:1"), M(S, "X", "chana_chaat:1"), M(S, "W", "dhokla:3"), M(S, "W", "bhel:1"), M(S, "X", "chaas:1 chana_roast:0.5"), M(S, "X", "curd:1 papaya:1"), M(S, "X", "boiled_egg:2"), M(S, "W", "til_laddu:1 papaya:0.5"), M(S, "X", "papaya:1"),
 ];
 export const MEAL_SHARE: Record<MealType, number> = { breakfast: 0.25, lunch: 0.32, snack: 0.1, dinner: 0.33 };
@@ -141,18 +144,32 @@ export function dishFood(id: string, n: number): FoodItem {
 export interface Portion { dish: string; food: FoodItem }
 export interface PlannedMeal { id: string; title: string; portions: Portion[]; kcal: number; protein: number; allergens: Allergen[] }
 
-/** Sizes a meal in household portions to get as close to the goal as it sensibly can. */
-export function sizeMeal(meal: Meal, goalKcal: number, parts: Record<string, string> = {}): PlannedMeal {
+/** Dishes that are mostly protein: at least a fifth of their calories. */
+const proteinDish = (id: string) => { const f = dishFood(id, 1); return f.kcal > 0 && (f.protein * 4) / f.kcal >= 0.2; };
+const FACTORS = Array.from({ length: 9 }, (_, i) => 0.5 + i * 0.25);
+
+/**
+ * Sizes a meal in household portions. With a protein goal, protein dishes and the rest are sized
+ * separately: protein first, then calories, without going far over either.
+ */
+export function sizeMeal(meal: Meal, goalKcal: number, parts: Record<string, string> = {}, goalProtein?: number): PlannedMeal {
   const base = meal.dishes.map(([d, n], i): [string, number] => [parts[i] ?? d, n]);
+  const portion = ([dish, n]: [string, number], f: number) => {
+    const { step, max } = DISHES[dish];
+    return { dish, food: dishFood(dish, Math.min(max, Math.max(step, Math.round((n * f) / step) * step))) };
+  };
   let best: Portion[] = [];
   let gap = Infinity;
-  for (let f = 0.5; f <= 2.5; f += 0.25) {
-    const portions = base.map(([dish, n]) => {
-      const { step, max } = DISHES[dish];
-      return { dish, food: dishFood(dish, Math.min(max, Math.max(step, Math.round((n * f) / step) * step))) };
-    });
-    const g = Math.abs(portions.reduce((a, p) => a + p.food.kcal, 0) - goalKcal);
-    if (g < gap) { gap = g; best = portions; }
+  for (const fp of FACTORS) for (const fc of goalProtein ? FACTORS : [fp]) {
+    const portions = base.map((d) => portion(d, proteinDish(d[0]) ? fp : fc));
+    const kcal = portions.reduce((a, p) => a + p.food.kcal, 0);
+    let g = Math.abs(kcal - goalKcal) / goalKcal;
+    if (goalProtein) {
+      const protein = portions.reduce((a, p) => a + p.food.protein, 0);
+      // A protein shortfall counts double. Going more than 5% over the calorie goal counts triple.
+      g += 2 * Math.max(0, goalProtein - protein) / goalProtein + 3 * Math.max(0, kcal / goalKcal - 1.05);
+    }
+    if (g < gap - 1e-9) { gap = g; best = portions; }
   }
   return {
     id: meal.id, portions: best, title: best.map((p) => p.food.name).join(", "),
@@ -166,21 +183,26 @@ export function allowedMeals(type: MealType, who: Eater): Meal[] {
 }
 
 /** Uses a saved swap only while it still suits the person. Null means nothing in the list is suitable. */
-export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: number, swap?: MealSwap, notId?: string): PlannedMeal | null {
+export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: number, swap?: MealSwap, notId?: string, goalProtein?: number): PlannedMeal | null {
   if (swap) {
     const meal = MEALS.find((m) => m.id === swap.meal && m.types.includes(type));
     const parts = swap.parts ?? {};
-    if (meal && meal.dishes.every(([d], i) => dishAllowed(parts[i] ?? d, who))) return sizeMeal(meal, goalKcal, parts);
+    if (meal && meal.dishes.every(([d], i) => dishAllowed(parts[i] ?? d, who))) return sizeMeal(meal, goalKcal, parts, goalProtein);
   }
   const all = allowedMeals(type, who);
   const local = all.filter((m) => m.region === "X" || who.food.regions.includes(m.region));
   let pool = who.food.regions.length && local.length >= 3 ? local : all;
   if (pool.length > 1) pool = pool.filter((m) => m.id !== notId);
-  return pool.length ? sizeMeal(pool[seed % pool.length], goalKcal) : null;
+  if (!pool.length) return null;
+  if (!goalProtein) return sizeMeal(pool[seed % pool.length], goalKcal);
+  // Keep the meals that come closest to the protein goal, and still vary the day.
+  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein)).sort((x, y) => y.protein - x.protein);
+  const top = sized.slice(0, Math.max(3, Math.ceil(sized.length / 2)));
+  return top[seed % top.length];
 }
 
-export function similarMeals(type: MealType, who: Eater, goalKcal: number, current: PlannedMeal): PlannedMeal[] {
-  return allowedMeals(type, who).filter((m) => m.id !== current.id).map((m) => sizeMeal(m, goalKcal))
+export function similarMeals(type: MealType, who: Eater, goalKcal: number, current: PlannedMeal, goalProtein?: number): PlannedMeal[] {
+  return allowedMeals(type, who).filter((m) => m.id !== current.id).map((m) => sizeMeal(m, goalKcal, {}, goalProtein))
     .sort((a, b) => Math.abs(a.kcal - current.kcal) + 8 * Math.abs(a.protein - current.protein) - Math.abs(b.kcal - current.kcal) - 8 * Math.abs(b.protein - current.protein))
     .slice(0, 5);
 }

@@ -1,6 +1,6 @@
 import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } from "./types";
 import { targets } from "./nutrition.ts";
-import { MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
+import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
 import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
 
@@ -16,6 +16,7 @@ export interface PlanItem {
   protein?: number;
   planned?: PlannedMeal;
   goalKcal?: number;
+  goalProtein?: number;
   /** Which of the client's supplements this is. */
   supplement?: { index: number; protein?: number; kcal?: number };
 }
@@ -46,9 +47,13 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
   const [y, m, d] = day.split("-").map(Number);
   const seed = daySeed(new Date(y, m - 1, d, 12));
   const workout = dailyWorkout(profile.goal, seed);
-  const goal = (type: MealType) => t.kcal * MEAL_SHARE[type];
+  // What the person's own supplements already give, such as whey, isn't needed from meals.
+  const fromSupplements = (key: "protein" | "kcal") => (profile.supplements ?? []).filter((s) => !s.paused)
+    .reduce((n, s) => n + (servingNutrition(s)?.[key] ?? 0) * timesOf(s).length, 0);
+  const goal = (type: MealType) => Math.max(0, t.kcal - fromSupplements("kcal")) * MEAL_SHARE[type];
+  const proteinGoal = (type: MealType) => Math.max(0, t.protein - fromSupplements("protein")) * MEAL_SHARE[type];
   const pick = (type: MealType, notId?: string) => profile.food
-    ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type], notId) : null;
+    ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type], notId, proteinGoal(type)) : null;
   const lunch = pick("lunch");
   const chosen: Record<MealType, PlannedMeal | null> = { breakfast: pick("breakfast"), lunch, snack: pick("snack"), dinner: pick("dinner", lunch?.id) };
   const mealItem = (type: MealType): PlanItem[] => {
@@ -56,7 +61,7 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
     return p ? [{
       id: `meal-${type}`, kind: "meal", when: type[0].toUpperCase() + type.slice(1), title: p.title,
       detail: p.portions.map((x) => `${x.food.name}: ${x.food.qty}`).join(" · "), meal: type,
-      foods: p.portions.map((x) => x.food), kcal: p.kcal, protein: p.protein, planned: p, goalKcal: goal(type),
+      foods: p.portions.map((x) => x.food), kcal: p.kcal, protein: p.protein, planned: p, goalKcal: goal(type), goalProtein: proteinGoal(type),
     }] : [];
   };
   // Ids don't include the time, so changing it keeps what was already marked.
@@ -102,4 +107,19 @@ export function matchChecks(items: PlanItem[], checks: DayRecord["checks"]): { b
     else if (!same.length) left.push([id, check]);
   }
   return { byItem, left };
+}
+
+/** Foods that add protein without many calories, in the amounts people add to a meal. */
+const BOOSTERS: [dish: string, amount: number][] = [["boiled_egg", 2], ["curd", 1], ["paneer_bhurji", 0.5], ["soya_curry", 1], ["tofu_bhurji", 1], ["sprout_chaat", 1], ["chana_chaat", 1]];
+
+/** How far the day's plan is below the protein target, and ways to close the gap that suit the person. */
+export function proteinGap(profile: Profile, items: PlanItem[]): { short: number; ideas: FoodItem[] } | null {
+  const planned = items.reduce((n, i) => n + (i.protein ?? 0) + (i.supplement?.protein ?? 0), 0);
+  const short = Math.round(targets(profile).protein - planned);
+  if (!profile.food || short < targets(profile).protein * 0.1) return null;
+  const who = { diet: profile.diet, food: profile.food };
+  // Too little to be worth adding below 8 g.
+  const ideas = BOOSTERS.filter(([d]) => dishAllowed(d, who)).map(([d, n]) => dishFood(d, n)).filter((f) => f.protein >= 8)
+    .sort((a, b) => b.protein / b.kcal - a.protein / a.kcal).slice(0, 3);
+  return { short, ideas };
 }

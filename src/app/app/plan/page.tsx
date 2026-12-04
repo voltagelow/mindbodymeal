@@ -6,7 +6,7 @@ import { getFirebaseAuth } from "@/lib/firebase";
 import { saveAccountProfile } from "@/lib/profileCloud";
 import { dayKey, targets } from "@/lib/nutrition";
 import { EMPTY_DAY } from "@/lib/dayData";
-import { planAccess, suggestedPlan, type PlanItem } from "@/lib/dayPlan";
+import { planAccess, proteinGap, suggestedPlan, todayItems, type PlanItem } from "@/lib/dayPlan";
 import { ALLERGENS } from "@/lib/foodPrefs";
 import type { IngredientId } from "@/lib/meals";
 import type { MealSwap as Swap, MealType, Profile } from "@/lib/types";
@@ -29,6 +29,10 @@ export default function Plan() {
   const plan = suggestedPlan(profile, day, record);
   const { canChange } = planAccess(plan.source);
   const total = plan.items.reduce((n, i) => n + (i.kcal ?? 0), 0);
+  const protein = plan.items.reduce((n, i) => n + (i.protein ?? 0), 0);
+  const withSupplements = todayItems(profile, day, record);
+  const supplementProtein = Math.round(withSupplements.reduce((n, i) => n + (i.supplement?.protein ?? 0), 0));
+  const gap = proteinGap(profile, withSupplements);
   const missing = profile.food ? MEALS.filter((m) => !plan.items.some((i) => i.meal === m)) : [];
 
   // A finished meal keeps showing what was eaten, even if the food answers change later.
@@ -57,9 +61,19 @@ export default function Plan() {
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold">My Plan</h1>
         <PlanTag source={plan.source} />
-        {total > 0 && <p className="text-sm text-muted">Meals ≈ {total.toLocaleString()} kcal · your target is {t.kcal.toLocaleString()} kcal</p>}
+        {total > 0 && <p className="text-sm text-muted">Meals ≈ {total.toLocaleString()} kcal and {protein + supplementProtein} g protein{supplementProtein > 0 && ` (${supplementProtein} g from your supplements)`}. Your target is {t.kcal.toLocaleString()} kcal and {t.protein} g protein.</p>}
       </header>
       {!profile.food && <FoodPrompt />}
+      {gap && (
+        <Card className="!p-4 text-sm">
+          <p className="font-medium">This plan is about {gap.short} g short of your protein target</p>
+          {gap.ideas.length > 0 && <>
+            <p className="mt-1 text-muted">To close the gap, add one or two of these to a meal:</p>
+            <ul className="mt-2 space-y-1">{gap.ideas.map((f) => <li key={f.name}>{f.name}, {f.qty}: <span className="tabular-nums">+{Math.round(f.protein)} g protein, {f.kcal} kcal</span></li>)}</ul>
+          </>}
+          <p className="mt-2 text-xs text-muted">Log what you add in Today, so it counts. A protein supplement in <Link href="/app/profile/supplements" className="underline">Supplements</Link> is counted automatically.</p>
+        </Card>
+      )}
       {error && <p role="alert" className="text-sm text-protein">{error}</p>}
       {missing.length > 0 && <Card className="!p-4 text-sm">Nothing in our list fits your answers for {missing.join(", ")}. Add your own meal in Today.</Card>}
       <ol className="space-y-3">
