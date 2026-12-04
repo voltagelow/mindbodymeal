@@ -1,6 +1,6 @@
 import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } from "./types";
 import { targets } from "./nutrition.ts";
-import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
+import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, syncMyFoods, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
 import { improvePlan } from "./nutrition/suggest.ts";
 import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
@@ -52,6 +52,7 @@ function remember(key: string, meals: Record<MealType, PlannedMeal | null>) {
 
 /** Today's checklist: the plan, with the client's own supplements placed around it. */
 export function todayItems(profile: Profile, day: string, record?: DayRecord): PlanItem[] {
+  syncMyFoods(profile.myFoods);
   const t = targets(profile);
   const [y, m, d] = day.split("-").map(Number);
   const seed = daySeed(new Date(y, m - 1, d, 12));

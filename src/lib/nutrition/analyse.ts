@@ -29,6 +29,9 @@ export function addIngredient(into: Amounts, id: IngredientId, grams: number): A
 }
 
 export function addDish(into: Amounts, dish: string, n: number): Amounts {
+  // A food from a label has no ingredients: only its calories count, as food we couldn't measure.
+  const fixed = DISHES[dish].fixed;
+  if (fixed) into.otherKcal += fixed.kcal * n;
   for (const [id, g] of DISHES[dish].parts) addIngredient(into, id, g * n);
   return into;
 }
@@ -119,6 +122,7 @@ export function foodsWithoutRecipe(items: FoodItem[]): string[] {
 /** The most an ingredient is used in one portion of any dish: a realistic amount to eat. */
 const usualGrams = (() => {
   const most = new Map<IngredientId, number>();
+  // Only our own recipes: built once, before any of the person's foods are added.
   for (const d of Object.values(DISHES)) for (const [id, g] of d.parts) most.set(id, Math.max(most.get(id) ?? 0, g));
   return most;
 })();

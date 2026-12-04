@@ -59,7 +59,8 @@ test("a saved swap stops being used once it is unsafe", () => {
 
 test("own words, in English or Hindi, remove matching foods", () => {
   assert.deepEqual(matchIngredients("Aloo"), ["potato"]);
-  assert.deepEqual(matchIngredients("peanuts"), ["peanut"]);
+  // Avoiding peanuts also avoids peanut butter.
+  assert.deepEqual(matchIngredients("peanuts"), ["peanut", "peanut_butter"]);
   assert.deepEqual(matchIngredients("dragonfruit"), []);
   assert.equal(dishAllowed("poha", { diet: "omnivore", food: { ...none, avoid: ["moongphali"] } }), false);
   assert.equal(dishAllowed("poha", { diet: "omnivore", food: { ...none, unavailable: ["peas"] } }), false);

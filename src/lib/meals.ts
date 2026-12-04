@@ -1,6 +1,6 @@
 // Meals are built from dishes, and dishes from raw ingredients, so calories and allergens are worked out, not typed in.
 // Nutrition is typical per 100 g raw weight. ESTIMATES: to be checked by a dietitian before launch.
-import type { Diet, FoodItem, FoodPrefs, MealSwap, MealType } from "./types";
+import type { Diet, FoodItem, FoodPrefs, Macros, MealSwap, MealType, MyFood } from "./types";
 import type { Allergen, Region } from "./foodPrefs";
 
 type Kind = "plant" | "dairy" | "egg" | "fish" | "meat" | "honey";
@@ -40,10 +40,25 @@ export const INGREDIENTS = {
   sabudana: I("Sabudana", [350, 0.2, 87, 0.2], { j: false, alias: "tapioca sago" }), mustard: I("Mustard seeds", [500, 20, 24, 38], { a: ["mustard"], alias: "rai sarson" }),
   hing: I("Hing", [300, 4, 68, 1], { a: ["gluten"], alias: "asafoetida" }), tamarind: I("Tamarind", [240, 2.8, 58, 0.6], { alias: "imli" }),
   chilli: I("Green chilli", [45, 2.5, 7, 0.5], { alias: "mirchi" }), lemon: I("Lemon", [40, 1, 8, 0.5], { alias: "nimbu" }),
+  // Added later. Calories and macros are USDA's own (corn uses carbs without fibre).
+  drumstick: I("Drumstick", [37, 2.1, 8.5, 0.2], { alias: "moringa saijan" }), sweet_potato: I("Sweet potato", [86, 1.6, 20.1, 0.1], { j: false, alias: "shakarkandi" }),
+  quinoa: I("Quinoa", [368, 14.1, 64.2, 6.1]), beetroot: I("Beetroot", [43, 1.6, 9.6, 0.2], { j: false, alias: "chukandar beet" }),
+  radish: I("Radish", [16, 0.7, 3.4, 0.1], { j: false, alias: "mooli" }), corn: I("Sweet corn", [86, 3.3, 16.7, 1.4], { alias: "bhutta makka" }),
+  cheese: I("Cheese", [403, 22.9, 3.4, 33.3], { k: "dairy", a: ["milk"] }), ghee: I("Ghee", [876, 0.3, 0, 99.5], { k: "dairy", a: ["milk"] }),
+  mango: I("Mango", [60, 0.8, 15, 0.4], { alias: "aam" }), orange: I("Orange", [47, 0.9, 11.8, 0.1], { alias: "santra" }),
+  grapes: I("Grapes", [69, 0.7, 18.1, 0.2], { alias: "angoor" }), pomegranate: I("Pomegranate", [83, 1.7, 18.7, 1.2], { alias: "anar" }),
+  watermelon: I("Watermelon", [30, 0.6, 7.5, 0.1], { alias: "tarbooz" }), dates: I("Dates", [282, 2.5, 75, 0.4], { alias: "khajur" }),
+  raisins: I("Raisins", [299, 3.3, 79.3, 0.2], { alias: "kishmish" }), cashew: I("Cashews", [553, 18.2, 30.2, 43.9], { a: ["nuts"], alias: "kaju" }),
+  walnut: I("Walnuts", [654, 15.2, 13.7, 65.2], { a: ["nuts"], alias: "akhrot" }), peanut_butter: I("Peanut butter", [598, 22.2, 22.3, 51.4], { a: ["peanut"] }),
+  chia: I("Chia seeds", [486, 16.5, 42.1, 30.7]), flax: I("Flax seeds", [534, 18.3, 28.9, 42.2], { alias: "alsi" }),
+  pumpkin_seeds: I("Pumpkin seeds", [559, 30.2, 10.7, 49]), mustard_greens: I("Mustard greens", [27, 2.9, 4.7, 0.4], { alias: "sarson saag" }),
+  amaranth: I("Amaranth leaves", [23, 2.5, 4, 0.3], { alias: "chaulai" }), broccoli: I("Broccoli", [34, 2.8, 6.6, 0.4]),
+  coriander: I("Coriander leaves", [23, 2.1, 3.7, 0.5], { alias: "dhaniya" }),
 } satisfies Record<string, Ingredient>;
 export type IngredientId = keyof typeof INGREDIENTS;
 
-interface Dish { name: string; unit: string; step: number; max: number; parts: [IngredientId, number][]; alt: string[] }
+/** fixed: numbers for one unit from a label, for the person's own foods. Those have no parts. */
+interface Dish { name: string; unit: string; step: number; max: number; parts: [IngredientId, number][]; alt: string[]; fixed?: Macros }
 const D = (name: string, unit: string, step: number, max: number, recipe: string, alt = ""): Dish => ({
   name, unit, step, max, alt: alt ? alt.split(" ") : [],
   parts: recipe.split(" ").map((p) => { const [id, g] = p.split(":"); return [id as IngredientId, Number(g)]; }),
@@ -80,6 +95,32 @@ export const DISHES: Record<string, Dish> = {
   dhokla: D("Dhokla", "piece", 1, 6, "besan:15 oil:1.5 mustard:0.3 hing:0.05", "chana_roast sprout_chaat"), sprout_chaat: D("Sprouts chaat", "katori", 0.5, 2, "sprouts:100 onion:20 tomato:20 lemon:5", "chana_chaat"), chana_chaat: D("Kala chana chaat", "katori", 0.5, 2, "black_chana:30 tomato:20 cucumber:20 lemon:5", "sprout_chaat"),
   chana_roast: D("Roasted chana", "handful", 0.5, 2, "black_chana:25", "peanuts makhana"), peanuts: D("Roasted peanuts", "handful", 0.5, 2, "peanut:20", "chana_roast makhana"), makhana: D("Roasted makhana", "bowl", 0.5, 2, "makhana:20 oil:3", "chana_roast peanuts"), almonds: D("Almonds", "almond", 2, 20, "almond:1.2", "chana_roast"), bhel: D("Dry bhel", "bowl", 0.5, 2, "murmura:25 peanut:8 onion:20 tomato:20", "chana_chaat"), til_laddu: D("Til laddu", "piece", 1, 3, "sesame:12 jaggery:10", "almonds peanuts chana_roast"),
   banana: D("Banana", "fruit", 0.5, 2, "banana:100", "apple guava papaya"), apple: D("Apple", "fruit", 0.5, 2, "apple:150", "banana guava papaya"), guava: D("Guava", "fruit", 0.5, 2, "guava:120", "apple banana papaya"), papaya: D("Papaya", "katori", 0.5, 3, "papaya:150", "apple guava banana"),
+  drumstick_sambar: D("Drumstick sambar", "katori", 0.5, 3, "toor:20 drumstick:40 tomato:20 tamarind:3 oil:3 mustard:0.5 hing:0.1", "sambar dal"),
+  sweet_potato_chaat: D("Sweet potato chaat", "katori", 0.5, 2, "sweet_potato:100 lemon:5 chilli:2 coriander:3", "chana_chaat sprout_chaat"),
+  quinoa_upma: D("Quinoa upma", "plate", 0.5, 2.5, "quinoa:45 carrot:20 peas:15 oil:4 mustard:0.5 coriander:3", "upma daliya_veg"),
+  beetroot_poriyal: D("Beetroot poriyal", "katori", 0.5, 2, "beetroot:100 coconut:10 oil:3 mustard:0.5", "beans_poriyal cabbage"),
+  mooli_paratha: D("Mooli paratha", "piece", 1, 3, "atta:45 radish:40 oil:6", "paratha aloo_paratha"),
+  corn_chaat: D("Corn chaat", "katori", 0.5, 2, "corn:80 tomato:20 lemon:5 coriander:3", "chana_chaat sprout_chaat"),
+  sarson_saag: D("Sarson saag", "katori", 0.5, 2, "mustard_greens:120 spinach:40 oil:5 garlic:3 ginger:2", "palak_paneer aloo_gobi"),
+  chaulai: D("Chaulai sabzi", "katori", 0.5, 2, "amaranth:120 oil:4 garlic:2", "cabbage lauki"),
+  broccoli: D("Broccoli stir fry", "katori", 0.5, 2, "broccoli:100 oil:4 garlic:2", "beans_poriyal cabbage"),
+  veg_biryani: D("Veg biryani", "katori", 0.5, 4, "rice:55 carrot:15 peas:15 beans:15 curd:15 oil:6 ginger:2", "veg_pulao rice"),
+  chicken_biryani: D("Chicken biryani", "katori", 0.5, 4, "rice:55 chicken:60 onion:25 curd:20 oil:7 ginger:2 garlic:2", "veg_biryani chicken_curry"),
+  ghee: D("Ghee", "teaspoon", 1, 3, "ghee:5"),
+  cheese_slice: D("Cheese slice", "slice", 1, 3, "cheese:20"),
+  peanut_butter: D("Peanut butter", "tablespoon", 1, 3, "peanut_butter:16", "almonds peanuts"),
+  chia: D("Chia seeds", "tablespoon", 1, 2, "chia:10", "flax pumpkin_seeds"),
+  flax: D("Flax seeds", "tablespoon", 1, 2, "flax:7", "chia pumpkin_seeds"),
+  pumpkin_seeds: D("Pumpkin seeds", "tablespoon", 1, 3, "pumpkin_seeds:8", "chia flax almonds"),
+  cashews: D("Cashews", "cashew", 2, 20, "cashew:1.5", "almonds walnuts"),
+  walnuts: D("Walnut halves", "half", 2, 14, "walnut:2", "almonds cashews"),
+  dates: D("Dates", "date", 1, 6, "dates:8", "raisins banana"),
+  raisins: D("Raisins", "tablespoon", 1, 3, "raisins:10", "dates"),
+  mango: D("Mango", "fruit", 0.5, 2, "mango:200", "papaya banana orange"),
+  orange: D("Orange", "fruit", 0.5, 2, "orange:130", "guava papaya apple"),
+  grapes: D("Grapes", "katori", 0.5, 2, "grapes:100", "apple orange"),
+  pomegranate: D("Pomegranate", "katori", 0.5, 2, "pomegranate:90", "guava apple"),
+  watermelon: D("Watermelon", "katori", 0.5, 3, "watermelon:150", "papaya grapes"),
 };
 
 interface Meal { id: string; types: MealType[]; region: Region | "X"; dishes: [string, number][] }
@@ -100,6 +141,10 @@ export const MEALS: Meal[] = [
   M(LD, "X", "soya_curry:1 rice:2 salad:1"), M(LD, "X", "tofu_capsicum:1 roti:3 plain_dal:1"), M(LD, "X", "jain_paneer:1 rice:2 plain_dal:1"),
   M(LD, "X", "khichdi:2 curd:1"), M(LD, "X", "khichdi:2 lauki:1"), M(LD, "X", "veg_pulao:2 raita:1 chana_dal:1"), M(LD, "N", "chicken_curry:1 roti:3 salad:1"), M(LD, "N", "tandoori_chicken:2 roti:2 salad:1"), M(LD, "X", "chicken_curry:1 rice:2 salad:1"), M(LD, "N", "keema:1 roti:3 salad:1"), M(LD, "E", "fish_curry:1 rice:2 masoor_dal:1"), M(LD, "S", "prawn_curry:1 rice:2 salad:1"), M(LD, "X", "egg_curry:1 rice:2 salad:1"), M(LD, "E", "masoor_dal:1 rice:2 baingan:1"), M(LD, "E", "pumpkin:1 plain_dal:1 rice:2 salad:1"),
   M(S, "X", "curd:1 chana_roast:1"), M(S, "X", "chana_chaat:1 chaas:1"),
+  M(LD, "S", "drumstick_sambar:1 rice:2 beetroot_poriyal:1"), M(LD, "N", "sarson_saag:1 roti:3 curd:1"), M(LD, "X", "veg_biryani:2 raita:1"),
+  M(LD, "X", "chicken_biryani:2 raita:1"), M(LD, "E", "chaulai:1 plain_dal:1 rice:2"), M(LD, "X", "broccoli:1 tofu_capsicum:1 roti:2"),
+  M(B, "N", "mooli_paratha:2 curd:1"), M(B, "X", "quinoa_upma:1 orange:1"),
+  M(S, "X", "sweet_potato_chaat:1"), M(S, "X", "corn_chaat:1"), M(S, "X", "pomegranate:1 walnuts:4"), M(S, "X", "dates:2 almonds:6"),
   M(S, "X", "banana:1"), M(S, "X", "apple:1 peanuts:0.5"), M(S, "X", "guava:1 almonds:8"), M(S, "X", "chana_roast:1"), M(S, "N", "makhana:1"), M(S, "X", "sprout_chaat:1"), M(S, "X", "chana_chaat:1"), M(S, "W", "dhokla:3"), M(S, "W", "bhel:1"), M(S, "X", "chaas:1 chana_roast:0.5"), M(S, "X", "curd:1 papaya:1"), M(S, "X", "boiled_egg:2"), M(S, "W", "til_laddu:1 papaya:0.5"), M(S, "X", "papaya:1"),
 ];
 export const MEAL_SHARE: Record<MealType, number> = { breakfast: 0.25, lunch: 0.32, snack: 0.1, dinner: 0.33 };
@@ -136,10 +181,28 @@ export function ingredientAllowed(id: IngredientId, who: Eater, avoid = new Set<
   return KINDS[who.diet].includes(ing.kind) && (who.diet !== "jain" || ing.jain) && !avoid.has(id)
     && !ing.allergens.some((a) => who.food.allergies.includes(a));
 }
+/** The person's own foods join the dish list under their "my_" ids, so plans, swaps and Today can use them. */
+let synced = "";
+export function syncMyFoods(foods: MyFood[] = []) {
+  const key = JSON.stringify(foods);
+  if (key === synced) return;
+  synced = key;
+  for (const id of Object.keys(DISHES)) if (id.startsWith("my_")) delete DISHES[id];
+  for (const f of foods) {
+    // Ingredients we no longer have are skipped.
+    const parts = (f.parts ?? []).filter(([p]) => p in INGREDIENTS) as [IngredientId, number][];
+    if (!f.label && !parts.length) continue;
+    DISHES[f.id] = { name: f.name, unit: f.unit, step: 0.5, max: 10, parts, alt: [], ...(f.label ? { fixed: f.label } : {}) };
+  }
+}
+export const isMyFood = (id: string) => id.startsWith("my_");
+
 export const dishSwaps = (id: string, who: Eater) => (DISHES[id]?.alt ?? []).filter((a) => dishAllowed(a, who));
 
 export function dishFood(id: string, n: number): FoodItem {
   const t = [0, 0, 0, 0];
+  const fixed = DISHES[id].fixed;
+  if (fixed) [fixed.kcal, fixed.protein, fixed.carbs, fixed.fat].forEach((v, i) => { t[i] = v * n; });
   for (const [p, g] of DISHES[id].parts) INGREDIENTS[p].n.forEach((v, i) => { t[i] += (v * g * n) / 100; });
   const plural = n > 1 && !DISHES[id].unit.endsWith("s") ? "s" : "";
   return { name: DISHES[id].name, qty: `${n} ${DISHES[id].unit}${plural}`, kcal: Math.round(t[0]), protein: +t[1].toFixed(1), carbs: +t[2].toFixed(1), fat: +t[3].toFixed(1), ref: `d:${id}`, refAmount: n };

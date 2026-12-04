@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store";
 import { dayKey, targets } from "@/lib/nutrition";
 import { EMPTY_DAY } from "@/lib/dayData";
 import { suggestedPlan } from "@/lib/dayPlan";
-import type { PlannedMeal } from "@/lib/meals";
+import { syncMyFoods, type PlannedMeal } from "@/lib/meals";
 import { averageAmounts, foodsWithoutRecipe, itemAmounts, loggedDays, mealAmounts, nutrientRows, partsOf, richFoods, similarFoods, unmeasuredFoods } from "@/lib/nutrition/analyse";
 import type { FoodItem } from "@/lib/types";
 import { GoalsSummary, GROUP, groupOf, NutrientRow } from "@/components/NutrientViews";
@@ -31,6 +31,8 @@ export default function Nutrition() {
   if (!profile) return null;
   if (!profile.food) return <div className="space-y-5"><h1 className="text-2xl font-semibold">Nutrition</h1><FoodPrompt /></div>;
   const who = { diet: profile.diet, food: profile.food };
+  // Logged foods can be the person's own, so those must be known first.
+  syncMyFoods(profile.myFoods);
 
   const today = dayKey();
   const mealsOn = (day: string): PlannedMeal[] => suggestedPlan(profile, day, days[day] ?? (day === today ? EMPTY_DAY : undefined))

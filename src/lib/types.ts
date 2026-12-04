@@ -48,6 +48,21 @@ export interface Profile {
   supplements?: Supplement[];
   /** Missing until the food questions are answered; no meals are suggested before that. */
   food?: FoodPrefs;
+  /** Foods the person made: from our ingredients, or from a packet label. */
+  myFoods?: MyFood[];
+}
+
+/**
+ * A food the person made. One unit (such as "1 katori") is either a recipe of our ingredients in grams,
+ * which gives every nutrient, or numbers from a label, which give calories and protein only.
+ */
+export interface MyFood {
+  /** "my_" and letters, so it never clashes with our dish ids. */
+  id: string;
+  name: string;
+  unit: string;
+  parts?: [string, number][];
+  label?: Macros;
 }
 
 export interface Macros {

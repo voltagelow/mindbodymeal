@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { allergyWarnings } from "@/lib/allergyCheck";
 import { stepItem, stepOf } from "@/lib/portions";
+import { dishFood, syncMyFoods } from "@/lib/meals";
 import { aiNotice } from "@/lib/aiNotice";
 import { hasNegative, unusualAmounts } from "@/lib/mealCheck";
 import { authHeader } from "@/lib/authHeader";
@@ -159,6 +160,18 @@ function Log({ query }: { query: string }) {
           className="flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />
         <Btn disabled={busy || !text.trim()}>{busy ? "…" : "Analyze"}</Btn>
       </form>
+
+      {!busy && (profile?.myFoods?.length ?? 0) > 0 && (
+        <div>
+          <p className="text-sm font-medium">Your foods</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {profile!.myFoods!.map((f) => (
+              <button key={f.id} type="button" onClick={() => { syncMyFoods(profile!.myFoods); setErr(""); setItems((xs) => [...(xs ?? []), dishFood(f.id, 1)]); }}
+                className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-400">+ {f.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!items && !busy && <GhostBtn onClick={addRow}>Enter it by hand</GhostBtn>}
 

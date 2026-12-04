@@ -1,4 +1,5 @@
-import type { Activity, AvatarId, Gender, Goal, Macros, Profile, Supplement } from "./types";
+import type { Activity, AvatarId, Gender, Goal, Macros, MyFood, Profile, Supplement } from "./types";
+import { MAX_MY_FOODS, parseMyFood } from "./myFoods.ts";
 import { DIETS, parseFoodPrefs } from "./foodPrefs.ts";
 import { parseSupplement } from "./supplements.ts";
 
@@ -78,6 +79,17 @@ export function parseProfile(value: unknown): Profile | null {
   const food = value.food === undefined ? undefined : parseFoodPrefs(value.food);
   if (food === null) return null;
 
+  let myFoods: MyFood[] | undefined;
+  if (value.myFoods !== undefined) {
+    if (!Array.isArray(value.myFoods) || value.myFoods.length > MAX_MY_FOODS) return null;
+    myFoods = [];
+    for (const item of value.myFoods) {
+      const f = parseMyFood(item);
+      if (!f || myFoods.some((x) => x.id === f.id)) return null;
+      myFoods.push(f);
+    }
+  }
+
   return {
     name: value.name.trim(),
     sex: value.sex,
@@ -93,5 +105,6 @@ export function parseProfile(value: unknown): Profile | null {
     ...(workHours ? { workHours } : {}),
     ...(supplements ? { supplements } : {}),
     ...(food ? { food } : {}),
+    ...(myFoods?.length ? { myFoods } : {}),
   };
 }
