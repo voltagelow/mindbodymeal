@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { actions, useStore } from "@/lib/store";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { saveAccountProfile } from "@/lib/profileCloud";
-import { dailyTotal, doseText, DOSE_UNITS, groupsOf, isProtein, servingNutrition, STACK_GROUPS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo, type StackGroup } from "@/lib/supplements";
+import { dailyTotal, doseText, howOften, WEEKDAYS, DOSE_UNITS, groupsOf, isProtein, servingNutrition, STACK_GROUPS, MAX_SUPPLEMENTS, parseSupplement, STRENGTH_UNITS, SUPPLEMENT_TIMING_LABELS, SUPPLEMENT_TIMINGS, timesOf, type LabelInfo, type StackGroup } from "@/lib/supplements";
 import type { ProteinLabel } from "@/lib/proteinLabel";
 import type { StrengthLabel } from "@/lib/strengthLabel";
 import type { Profile, Supplement, SupplementTiming } from "@/lib/types";
 import { Icon } from "@/components/Icon";
+import { SupplementNutrients } from "@/components/SupplementNutrients";
 import { Btn, Card, GhostBtn } from "@/components/ui";
 
 const field = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg";
@@ -172,7 +173,7 @@ export function SupplementSetup() {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-400"><Icon name="supplement" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name || "New supplement"}</span>
-                <span className="block text-xs text-muted">{[s.paused && "Paused", times.map((t) => SUPPLEMENT_TIMING_LABELS[t]).join(", "), doseText(s)].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-muted">{[s.paused && "Paused", howOften(s), times.map((t) => SUPPLEMENT_TIMING_LABELS[t]).join(", "), doseText(s)].filter(Boolean).join(" · ")}</span>
                 {s.unchecked && <span className="block text-xs text-protein">Found online. Check your label.</span>}
                 {!isOpen && (!s.dose || times.includes("unsure")) && <span className="block text-xs text-brand-600">{!s.dose && times.includes("unsure") ? "Add the amount and time" : !s.dose ? "Add the amount" : "Choose a time"}</span>}
               </span>
@@ -215,6 +216,7 @@ export function SupplementSetup() {
               </label>
               </>}
             </div>
+            {!isProtein(s) && <SupplementNutrients value={s.nutrients} unit={s.dose?.unit ?? "capsule"} onChange={(v) => update(i, { nutrients: v })} />}
             {times.map((t, n) => (
               <div key={n} className="mt-3 flex items-end gap-2">
                 <label className="flex-1 text-xs text-muted">{n === 0 ? "When" : "And again"}
@@ -226,7 +228,27 @@ export function SupplementSetup() {
               </div>
             ))}
             {times.length < 4 && <button type="button" onClick={() => setTimes(i, [...times, "unsure"])} className="mt-2 text-xs font-medium text-brand-600">+ Another time of day</button>}
-            <p className="mt-3 text-sm">{isProtein(s) ? (serving ? <>Each time: <strong>{serving.protein} g protein{serving.kcal ? `, ${serving.kcal} kcal` : ""}</strong>. Counts when you mark it Done.</> : <span className="text-muted">Copy the protein and calories from your label.</span>) : total ? <>Daily total: <strong>{total}</strong></> : <span className="text-muted">Fill in how many and the amount to see your daily total.</span>}</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <label className="text-xs text-muted">How often
+                <select aria-label="How often" value={s.every ?? "day"} className={field}
+                  onChange={(e) => update(i, e.target.value === "day" ? { every: undefined, on: undefined } : { every: e.target.value as "week" | "month", on: e.target.value === "week" ? 0 : 1 })}>
+                  <option value="day">Every day</option>
+                  <option value="week">Once a week</option>
+                  <option value="month">Once a month</option>
+                </select>
+              </label>
+              {s.every && (
+                <label className="text-xs text-muted">On
+                  <select aria-label="On" value={s.on ?? (s.every === "week" ? 0 : 1)} className={field} onChange={(e) => update(i, { on: Number(e.target.value) })}>
+                    {s.every === "week"
+                      ? WEEKDAYS.map((d, n) => <option key={d} value={n}>{d}</option>)
+                      : Array.from({ length: 28 }, (_, n) => <option key={n} value={n + 1}>Day {n + 1}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+            {s.every && <p className="mt-2 text-xs text-muted">Today shows it only on that day. For nutrient goals, we spread it over the {s.every}.</p>}
+            <p className="mt-3 text-sm">{isProtein(s) ? (serving ? <>Each time: <strong>{serving.protein} g protein{serving.kcal ? `, ${serving.kcal} kcal` : ""}</strong>. Counts when you mark it Done.</> : <span className="text-muted">Copy the protein and calories from your label.</span>) : total ? <>{s.every ? "Each time you take it" : "Daily total"}: <strong>{total}</strong></> : <span className="text-muted">Fill in how many and the amount to see your daily total.</span>}</p>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               <button type="button" onClick={() => update(i, { paused: !s.paused, unchecked: s.unchecked })} className="text-brand-600">{s.paused ? "Resume" : "Pause"}</button>
               <button type="button" onClick={() => { setList((xs) => xs.filter((_, j) => j !== i)); setOpen(null); }} className="text-muted hover:text-fg">Remove</button>

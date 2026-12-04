@@ -85,7 +85,8 @@ test("the plan counts supplement calories and shows a protein gap with suitable 
   const gap = proteinGap(base, items);
   assert.ok(gap && gap.short > 0);
   for (const f of gap.ideas) assert.ok(!/soya|tofu|curd|paneer|egg/i.test(f.name) && f.protein >= 8, f.name);
-  const soyOk = { ...base, food: { ...base.food!, allergies: [] } };
+  // A target the plan can't reach from meals alone, so there's a gap to fill.
+  const soyOk: Profile = { ...base, targetOverrides: { protein: 170 }, food: { ...base.food!, allergies: [] } };
   const ideas = proteinGap(soyOk, todayItems(soyOk, "2026-11-03"))?.ideas ?? [];
   assert.ok(ideas.some((f) => /soya|tofu/i.test(f.name)), "a vegan who can eat soy is offered soya or tofu");
   assert.equal(proteinGap({ ...base, food: undefined }, items), null);

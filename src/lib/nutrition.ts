@@ -22,10 +22,23 @@ export function targetWarnings(p: Profile): string[] {
   return out;
 }
 
+/**
+ * Grams of protein a day.
+ * - Build muscle: 2 g per kg. Maintain: 1.6 g per kg.
+ * - Lose weight: 1.6 g per kg of a healthy weight (BMI 25) if the person weighs more, since extra
+ *   body fat doesn't need more protein. Never more than 25% of calories: our most protein-rich vegetarian days reach about 26%.
+ */
+function proteinTarget(p: Profile, kcal: number): number {
+  if (p.goal === "gain") return Math.round(p.weightKg * 2);
+  if (p.goal === "maintain") return Math.round(p.weightKg * 1.6);
+  const healthy = 25 * (p.heightCm / 100) ** 2;
+  return Math.round(Math.min(1.6 * Math.min(p.weightKg, healthy), (kcal * 0.25) / 4));
+}
+
 /** Mifflin-St Jeor BMR -> TDEE -> goal-adjusted targets. */
 export function targets(p: Profile): Macros {
   const kcal = Math.max(MIN_KCAL, goalKcal(p));
-  const protein = Math.round(p.weightKg * (p.goal === "maintain" ? 1.6 : 2));
+  const protein = proteinTarget(p, kcal);
   const fat = Math.round((kcal * 0.28) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat, ...p.targetOverrides };

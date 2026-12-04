@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((s) => { if (!localStorage.getItem("mbm:v1")) localStorage.setItem("mbm:v1", s); }, JSON.stringify(save()));
 });
 
-test("Ask AI answers without crashing, and fits a phone", async ({ page }) => {
+test("Ask answers without crashing, and fits a phone", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app/ask");
@@ -168,5 +168,96 @@ test("plan a day: add a food, change a portion, and plan tomorrow separately", a
   await lunch.getByRole("button", { name: "Remove Guava" }).click();
   await expect(lunch.getByText("Added")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+const seed = (s: string) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } };
+const anyFood = { allergies: [], avoid: [], regions: [], unavailable: [] };
+
+test("change the goal right on My Plan", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood } })));
+  await page.goto("/app/plan");
+  await expect(page.getByText("Goal: Build muscle")).toBeVisible();
+  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Maintain" }).click();
+  await page.getByLabel("Calories (kcal)").fill("2400");
+  await expect(page.getByRole("status").filter({ hasText: "Your plan will aim for" })).toContainText("2,400 kcal");
+  await page.getByRole("button", { name: "Save goal" }).click();
+  await expect(page.getByText("Goal: Maintain")).toBeVisible();
+  await expect(page.getByText(/2,400 kcal ·/)).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile);
+  expect(saved.goal).toBe("maintain");
+  expect(saved.targetOverrides.kcal).toBe(2400);
+  expect(errors).toEqual([]);
+});
+
+test("make your own food and add it to a meal", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood } })));
+  await page.goto("/app/profile/foods");
+  await page.getByRole("button", { name: /Make it from ingredients/ }).click();
+  await page.getByLabel("Name").fill("Mom's dal");
+  await page.getByLabel("Find an ingredient").fill("toor");
+  await page.getByRole("button", { name: /^\+ .*[Tt]oor/ }).first().click();
+  await page.getByLabel(/^Grams of/).fill("40");
+  await page.getByRole("button", { name: "Save food" }).click();
+  await expect(page.getByText("Mom's dal")).toBeVisible();
+
+  await page.goto("/app/plan");
+  const lunch = page.locator("li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  await lunch.getByRole("button", { name: "+ Add food" }).click();
+  await lunch.getByLabel("Add a food to this meal").fill("mom");
+  await lunch.getByRole("button", { name: /Mom's dal/ }).click();
+  await expect(lunch.getByText("Mom's dal")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("vitamins from supplements count, and too much is flagged", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const supplements = [{ name: "Vitamin D3", timing: "morning", dose: { count: 1, unit: "capsule" } }];
+  await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood, supplements } })));
+  await page.goto("/app/profile/supplements");
+  await page.getByRole("button", { name: "Open Vitamin D3" }).click();
+  const box = page.locator("details", { hasText: "Vitamins and minerals (optional)" });
+  await box.locator("summary").click();
+  await box.getByLabel("Nutrient").selectOption({ label: "Vitamin D" });
+  await box.getByLabel("Amount", { exact: true }).fill("5000");
+  await box.getByLabel("Unit", { exact: true }).selectOption({ label: "IU" });
+  await box.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(box.getByText("125 µg (5,000 IU)")).toBeVisible();
+  // Saving goes back to Today.
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL(/\/app$/);
+
+  await page.goto("/app/nutrition");
+  await page.getByRole("button", { name: "Plan: today" }).click();
+  await expect(page.getByText("Above the safe upper limit for vitamin D. Talk to your doctor before taking more.")).toBeVisible();
+  await page.locator("summary", { hasText: "Vitamin D" }).click();
+  await expect(page.locator("details[open]").getByText(/From supplements: 125 µg/)).toBeVisible();
+  await expect(page.locator("details[open]").getByRole("alert")).toContainText("Talk to your doctor");
+  expect(errors).toEqual([]);
+});
+
+test("a weekly supplement is saved with its day", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const supplements = [{ name: "D3 60K", timing: "morning", dose: { count: 1, unit: "sachet" } }];
+  await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood, supplements } })));
+  await page.goto("/app/profile/supplements");
+  await page.getByRole("button", { name: "Open D3 60K" }).click();
+  await page.getByLabel("How often").selectOption({ label: "Once a week" });
+  await page.getByLabel("On", { exact: true }).selectOption({ label: "Sunday" });
+  await expect(page.getByText("Today shows it only on that day.")).toBeVisible();
+  // Saving goes back to Today.
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL(/\/app$/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile.supplements[0]);
+  expect([saved.every, saved.on]).toEqual(["week", 0]);
+  await page.goto("/app/profile/supplements");
+  await expect(page.getByText(/Every Sunday/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

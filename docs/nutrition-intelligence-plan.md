@@ -158,7 +158,7 @@ The spec lists 8 sections. On a phone, 8 tabs is too many, so they fit into the 
 | Diet Planner | **My Plan**, plus a nutrient panel and a compare screen |
 | Nutrition Overview, Macro & Micro Analysis | **New Nutrition tab**, replacing nothing |
 | Progress & Trends | **Progress**, plus nutrient trends |
-| AI Nutrition Coach | **Ask AI**, renamed Coach |
+| AI Nutrition Coach | **Ask** (was "Ask AI") |
 | Supplement Tracker | **Supplements**, as now, plus nutrients |
 | Health Reports | **New page under Profile**, phase 4 |
 
@@ -285,7 +285,7 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
 3. **Report files: never kept.**
 4. **No paid AI, so blood reports are read on the person's own device.** Free open-source tools (pdf.js for PDFs, tesseract.js for photos) read the report in the browser. Nothing is uploaded, so free-tier Gemini, whose data can be read by Google, never sees health data. Explanations come from fixed rules in code, not AI. No Firebase Blaze plan is needed.
 5. **No lawyer.** The warnings and Terms say this is not a medical service. The consent screen and delete options are still built, because India's DPDP Act applies whatever the warnings say.
-6. **Navigation:** a Nutrition tab is added. "Ask AI" keeps its name for now, because "Coach plan" already means a human coach in the app. Rename it when the coach feature (phase 5) is built.
+6. **Navigation:** a Nutrition tab is added. "Ask AI" is renamed "Ask", since AI is often off and the basic answers aren't AI. It isn't called "Coach", because "Coach plan" already means a human coach in the app.
 
 ### What phase 1 built
 
@@ -332,3 +332,38 @@ The owner's answer, 4 December 2026: **no paid services of any kind, and tell pe
 - **Ticking a meal in Today logs everything in it**, including added foods and changed amounts, so "What I ate" counts them.
 - **More swap choices.** The swap list now shows every meal that suits you, five at first, then "Show all". Each option shows how it changes your nutrient goals, and each single-dish swap shows its real change in calories and protein. More dishes now have stand-ins, such as curd → raita, chaas or sprouts.
 - **Storage.** All of this is saved in the existing meal choice for that day: `sizes` by position and `extras` as a list. Database rules don't change. A new choice replaces the old one whole.
+
+### What phase 2d built (goals, my foods, supplements)
+
+- **Goal on My Plan.** My Plan shows the goal at the top, with its calories and protein. Tap "Change" to pick lose, maintain or build muscle, or type your own numbers. A preview shows what the plan will aim for before you save. Meals you already changed or ticked stay as they are.
+- **The planner fits calories and protein together.** Before, it fit calories first. Now it scores each meal on both, and missing protein counts double. Protein now lands within 90–125% of the target on almost every day for our test eaters.
+- **My foods.** People can add foods that aren't in our list, in two ways:
+  - **From ingredients**, such as their own sambar. We work out calories, protein, vitamins and minerals.
+  - **From a label**, such as a protein bar. This counts for calories and protein only.
+
+  Their own foods appear first when adding food to a meal, and as quick-add buttons in Today. A person can save up to 40.
+- **More foods.** We added 25 ingredients and 26 dishes, including sarson saag, drumstick sambar, biryani, fruits, nuts, seeds and ghee. All have USDA data.
+- **Supplements count toward goals.** People can copy a supplement's vitamins and minerals from its label.
+  - Vitamin D can be entered in µg or IU (40 IU = 1 µg).
+  - Folic acid counts 1.7 times, as the label's amount turned into dietary folate equivalents.
+
+  The plan views add what supplements give each day. "What I ate" counts only supplements ticked as taken. Each nutrient shows food and supplements apart. If supplements alone reach a goal, the planner doesn't chase it with food.
+- **Safe upper limits.** Ten nutrients have the adult upper limits from the US Institute of Medicine (NIH).
+  - If supplements push a total over a limit, the nutrient is marked "Above safe upper limit". It shows "Talk to your doctor before taking more."
+  - Food alone is never flagged, since food rarely reaches these limits and our food numbers are estimates.
+  - For folate, vitamin A, magnesium and niacin, the limit is for supplements alone.
+  - When a nutrient comes from more than one supplement, we name them.
+  - We never suggest a dose.
+- **Weekly and monthly supplements.** A supplement can be taken every day, once a week or once a month, on a chosen day. Today shows it only on that day. For nutrient goals it's spread out: 60,000 IU of vitamin D a week counts as about 8,600 IU a day. "What I ate" counts it if it was ticked in the last week or month.
+- **Weight-loss protein target.** It was 2 g per kg, which asked for 32–41% of calories from protein. No plan could reach that. Now it's 1.6 g per kg of a healthy weight (BMI 25) for people who weigh more, and never more than 25% of calories. Our most protein-rich vegetarian days reach about 26%. Results for 30 days per test eater:
+
+  | Test eater (losing weight) | Target before → now | Plan gives |
+  |---|---|---|
+  | Vegan woman, 65 kg | 130 → 86 g | 73 g |
+  | Vegetarian woman, 80 kg | 160 → 98 g | 82 g |
+  | Omnivore man, 95 kg | 190 → 123 g | 124 g |
+  | Vegetarian man, 72 kg | 144 → 113 g | 94 g |
+  | Jain woman, 60 kg | 120 → 79 g | 58 g |
+
+  Plans without meat still fall a little short, and My Plan's protein ideas suggest foods to fill the gap. Building muscle (2 g per kg) and maintaining (1.6 g per kg) don't change.
+- **"Ask AI" is now "Ask".** AI is often off, and the basic answers aren't AI.

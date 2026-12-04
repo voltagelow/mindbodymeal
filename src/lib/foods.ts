@@ -73,6 +73,8 @@ const NAMES: Record<string, string[]> = {
   besan_chilla: ["chilla", "besan chilla"], moong_chilla: ["moong chilla", "moong dal chilla"], khichdi: ["khichdi", "dal khichdi"], veg_pulao: ["pulao", "veg pulao"], raita: ["raita"], bhindi: ["bhindi"], lauki: ["lauki"], pumpkin: ["kaddu"], beans_poriyal: ["beans", "beans sabzi"],
   baingan: ["baingan", "baingan bharta"], chicken_curry: ["chicken curry", "chicken gravy"], fish_curry: ["fish curry", "machli"], egg_curry: ["egg curry", "anda curry"], egg_bhurji: ["egg bhurji", "anda bhurji"], omelette: ["omelette", "omelet"], keema: ["keema"],
   daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"],
+  veg_biryani: ["veg biryani", "vegetable biryani"], sarson_saag: ["sarson ka saag", "sarson saag"], chaulai: ["chaulai", "amaranth"], drumstick_sambar: ["drumstick sambar"],
+  dates: ["dates", "khajur"], cashews: ["cashews", "kaju"], raisins: ["raisins", "kishmish"], walnuts: ["walnuts", "akhrot"], mango: ["mango", "aam"], pomegranate: ["pomegranate", "anar"],
 };
 for (const [id, d] of Object.entries(DISHES)) {
   const { kcal, protein, carbs, fat } = dishFood(id, 1);

@@ -41,3 +41,17 @@ test("doesn't cut calories for someone already underweight", () => {
   assert.deepEqual(targetWarnings(profile), []);
   assert.match(targetWarnings({ ...profile, targetOverrides: { kcal: 1000 } })[0], /below 1,200/);
 });
+
+test("weight-loss protein uses a healthy weight and stays reachable", () => {
+  const p: Profile = { name: "A", sex: "female", age: 32, heightCm: 158, weightKg: 80, goal: "lose", diet: "vegetarian", activity: "light" };
+  const t = targets(p);
+  // 1.6 g per kg of the weight at BMI 25 (62.4 kg) is 100 g, but no more than 25% of calories.
+  assert.ok(t.protein <= Math.round(1.6 * 25 * 1.58 ** 2));
+  assert.ok(t.protein * 4 <= t.kcal * 0.25 + 4);
+  // Someone already at a healthy weight uses their own weight.
+  const slim = targets({ ...p, weightKg: 55, heightCm: 165, activity: "active" });
+  assert.equal(slim.protein, Math.min(Math.round(55 * 1.6), Math.round((slim.kcal * 0.25) / 4)));
+  // Building muscle and maintaining don't change.
+  assert.equal(targets({ ...p, goal: "gain" }).protein, 160);
+  assert.equal(targets({ ...p, goal: "maintain" }).protein, 128);
+});
