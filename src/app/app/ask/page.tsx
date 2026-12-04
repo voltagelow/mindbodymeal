@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
+import { aiNotice } from "@/lib/aiNotice";
 import { authHeader } from "@/lib/authHeader";
 import { useSpeech } from "@/lib/useSpeech";
 import { Icon } from "@/components/Icon";
@@ -15,7 +16,8 @@ export default function Ask() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  // Braces matter: newer browsers return a promise here, and React would run it as a cleanup function.
+  useEffect(() => { void end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
   async function ask(question = q) {
     if (!question.trim() || busy || !profile) return;
@@ -23,7 +25,7 @@ export default function Ask() {
     try {
       const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question }) });
       const data = await res.json();
-      setMsgs((m) => [...m, { role: "coach", text: (data.answer ?? data.error ?? "Sorry, something went wrong.") + (data.access === "signin" ? "\n\nThis is a basic answer. Sign in to ask AI." : data.access === "limit" ? "\n\nThis is a basic answer. Today's AI limit is reached." : "") }]);
+      setMsgs((m) => [...m, { role: "coach", text: [data.answer ?? data.error ?? "Sorry, something went wrong.", aiNotice(data, "answer")].filter(Boolean).join("\n\n") }]);
     } catch {
       setMsgs((m) => [...m, { role: "coach", text: "I couldn't reach the server. Check your connection and try again." }]);
     } finally { setBusy(false); }
@@ -59,7 +61,7 @@ export default function Ask() {
             className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}><Icon name="mic" className="mx-auto h-5 w-5" /></button>
         )}
         <input value={speech.listening ? speech.interim : q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about food or fitness…"
-          className="flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />
+          aria-label="Your question" maxLength={800} className="min-w-0 flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />
         <Btn disabled={busy || !q.trim()}>Send</Btn>
       </form>
       <p className="mt-2 text-center text-[11px] text-muted">General guidance only, not medical advice.</p>

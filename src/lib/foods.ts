@@ -2,7 +2,7 @@ import type { Macros } from "./types";
 import { DISHES, dishFood } from "./meals.ts";
 
 /** Per-unit macros for common foods. `unit` is the default serving the numbers describe. */
-export interface Food extends Macros { keys: string[]; unit: string; grams?: number; }
+export interface Food extends Macros { keys: string[]; unit: string; grams?: number; /** Grams in one piece, when people count pieces. */ piece?: number; note?: string; }
 
 const f = (keys: string[], unit: string, kcal: number, protein: number, carbs: number, fat: number, grams?: number): Food =>
   ({ keys, unit, kcal, protein, carbs, fat, grams });
@@ -41,7 +41,7 @@ export const FOODS: Food[] = [
   f(["sweet potato"], "1 medium", 112, 2, 26, 0.1, 130),
   f(["fries", "french fries"], "1 medium serving", 365, 4, 48, 17, 117),
   f(["broccoli"], "1 cup", 55, 3.7, 11, 0.6, 156),
-  f(["almonds", "nuts"], "1 handful", 164, 6, 6, 14, 28),
+  { ...f(["almonds", "almond", "nuts"], "1 handful", 164, 6, 6, 14, 28), piece: 1.2 },
   f(["protein shake", "whey", "protein powder"], "1 scoop", 120, 24, 3, 1.5, 30),
   f(["cheese"], "1 slice", 113, 7, 0.4, 9.3, 28),
   f(["olive oil", "oil"], "1 tbsp", 119, 0, 0, 13.5, 14),
@@ -60,7 +60,9 @@ export const FOODS: Food[] = [
   f(["burrito"], "1 burrito", 600, 25, 70, 22),
   f(["tortilla", "wrap"], "1 piece", 140, 4, 24, 3.5, 45),
   f(["hummus"], "2 tbsp", 70, 2, 4, 5, 30),
-  f(["biryani"], "1 plate", 500, 20, 60, 18),
+  f(["biryani"], "1 plate", 500, 20, 60, 18, 300), f(["chicken biryani"], "1 plate", 500, 25, 57, 18, 300),
+  f(["chicken 65"], "1 plate", 350, 28, 14, 20, 150), f(["chole bhature"], "1 plate", 796, 20, 102, 34),
+  { ...f(["soya chunks"], "50 g", 173, 26, 16.5, 0.3, 50), note: "We counted soya chunks as dry weight. If you weighed them cooked, use about half." },
   f(["samosa", "samosas"], "1 piece", 262, 4, 24, 17),
 ];
 
@@ -70,7 +72,7 @@ const NAMES: Record<string, string[]> = {
   kala_chana: ["kala chana", "chana"], curd: ["curd"], poha: ["poha"], upma: ["upma"], dosa: ["dosa", "plain dosa"], paratha: ["paratha", "plain paratha"], aloo_paratha: ["aloo paratha", "potato paratha"], methi_thepla: ["thepla", "methi thepla"],
   besan_chilla: ["chilla", "besan chilla"], moong_chilla: ["moong chilla", "moong dal chilla"], khichdi: ["khichdi", "dal khichdi"], veg_pulao: ["pulao", "veg pulao"], raita: ["raita"], bhindi: ["bhindi"], lauki: ["lauki"], pumpkin: ["kaddu"], beans_poriyal: ["beans", "beans sabzi"],
   baingan: ["baingan", "baingan bharta"], chicken_curry: ["chicken curry", "chicken gravy"], fish_curry: ["fish curry", "machli"], egg_curry: ["egg curry", "anda curry"], egg_bhurji: ["egg bhurji", "anda bhurji"], omelette: ["omelette", "omelet"], keema: ["keema"],
-  daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya chunks", "soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"],
+  daliya_veg: ["daliya", "dalia"], uttapam: ["uttapam"], sprout_chaat: ["sprouts"], chana_roast: ["roasted chana"], peanuts: ["peanuts", "groundnuts"], makhana: ["makhana"], bhel: ["bhel"], soya_curry: ["soya curry"], guava: ["guava", "guavas"], papaya: ["papaya"], cabbage: ["cabbage", "patta gobi"],
 };
 for (const [id, d] of Object.entries(DISHES)) {
   const { kcal, protein, carbs, fat } = dishFood(id, 1);
@@ -83,7 +85,7 @@ for (const [id, d] of Object.entries(DISHES)) {
 FOODS.push(
   f(["paneer paratha"], "1 piece", 320, 12.3, 31, 16, 120), f(["gobi paratha"], "1 piece", 220, 6, 33, 7, 120), f(["mooli paratha"], "1 piece", 215, 5.200, 32, 7, 120),
   f(["onion paratha", "pyaz paratha"], "1 piece", 225, 5.400, 35, 7, 115), f(["dal paratha"], "1 piece", 270, 9, 41, 8, 110), f(["egg paratha", "anda paratha"], "1 piece", 290, 11.500, 30, 13, 120), f(["methi paratha"], "1 piece", 215, 5.800, 31, 7, 95),
-  f(["masala dosa"], "1 piece", 250, 5, 40, 8), f(["puri", "poori"], "1 piece", 115, 2, 13, 6, 25), f(["bhatura"], "1 piece", 290, 6, 38, 13, 90), f(["pav"], "1 piece", 120, 4, 23, 1.5, 40), f(["vada pav"], "1 piece", 300, 7, 42, 12),
+  f(["masala dosa"], "1 piece", 250, 5, 40, 8), f(["puri", "poori"], "1 piece", 115, 2, 13, 6, 25), f(["bhatura", "bhature", "bhaturas"], "1 piece", 290, 6, 38, 13, 90), f(["pav"], "1 piece", 120, 4, 23, 1.5, 40), f(["vada pav"], "1 piece", 300, 7, 42, 12),
   f(["pav bhaji"], "1 plate", 420, 11, 62, 15), f(["paneer butter masala", "paneer makhani", "shahi paneer"], "1 katori", 330, 12, 10, 27), f(["dal makhani"], "1 katori", 240, 9, 23, 12), f(["butter chicken"], "1 katori", 300, 20, 8, 21), f(["lassi", "sweet lassi"], "1 glass", 180, 6, 26, 6), f(["vada", "medu vada"], "1 piece", 135, 4, 13, 7.5), f(["pakora", "pakoda", "bhajiya"], "1 piece", 60, 1.500, 5, 3.800), f(["jalebi"], "1 piece", 150, 1, 25, 5.500), f(["gulab jamun"], "1 piece", 150, 2, 23, 6),
 );
 

@@ -12,7 +12,7 @@ const clean = (s: string) => decode(s.replace(/<(script|style|svg)\b[\s\S]*?<\/\
 /** Looks up a product by name, or reads the directions on a product page. Nothing is stored or logged. */
 export async function POST(req: Request) {
   const { name, url } = await req.json().catch(() => ({}));
-  if (rateLimited(req, 60)) return Response.json({ error: "Too many lookups. Try again later, or fill it in by hand." }, { status: 429 });
+  if (rateLimited(req, "supplement", 60)) return Response.json({ error: "Too many lookups. Try again later, or fill it in by hand." }, { status: 429 });
   try {
     if (url !== undefined) {
       const link = cleanProductUrl(url);

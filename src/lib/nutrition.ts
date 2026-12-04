@@ -3,10 +3,28 @@ import type { Entry, Macros, MealType, Profile } from "./types";
 const ACTIVITY = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 };
 const GOAL_DELTA = { lose: -450, maintain: 0, gain: 300 };
 
+/** The app never suggests less than this. To be confirmed by a dietitian. */
+export const MIN_KCAL = 1200;
+const LOW_BMI = 18.5;
+const bmi = (p: Pick<Profile, "weightKg" | "heightCm">) => p.weightKg / (p.heightCm / 100) ** 2;
+const noDeficit = (p: Profile) => p.goal === "lose" && bmi(p) < LOW_BMI;
+const burnPerDay = (p: Profile) => (10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : -161)) * ACTIVITY[p.activity];
+const goalKcal = (p: Profile) => Math.round((burnPerDay(p) + (noDeficit(p) ? 0 : GOAL_DELTA[p.goal])) / 10) * 10;
+
+/** Plain warnings about a target, for the person to read. */
+export function targetWarnings(p: Profile): string[] {
+  const out: string[] = [];
+  if (noDeficit(p)) out.push("Your weight is already low for your height, so we haven't cut your calories. Please talk to a doctor before losing weight.");
+  else if (p.goal === "lose" && bmi(p) < 20) out.push("Your weight is already near the low end for your height. Talk to a doctor or dietitian before losing more.");
+  const typed = p.targetOverrides?.kcal;
+  if (typed !== undefined && typed < MIN_KCAL) out.push(`Your target is below ${MIN_KCAL.toLocaleString("en-US")} kcal a day. Only eat this little with a doctor's or dietitian's advice.`);
+  else if (typed === undefined && goalKcal(p) < MIN_KCAL) out.push(`We raised your target to ${MIN_KCAL.toLocaleString("en-US")} kcal, the lowest we suggest. You may lose weight slowly or not at all. A dietitian can help.`);
+  return out;
+}
+
 /** Mifflin-St Jeor BMR -> TDEE -> goal-adjusted targets. */
 export function targets(p: Profile): Macros {
-  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : -161);
-  const kcal = Math.round((bmr * ACTIVITY[p.activity] + GOAL_DELTA[p.goal]) / 10) * 10;
+  const kcal = Math.max(MIN_KCAL, goalKcal(p));
   const protein = Math.round(p.weightKg * (p.goal === "maintain" ? 1.6 : 2));
   const fat = Math.round((kcal * 0.28) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));

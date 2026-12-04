@@ -3,7 +3,7 @@ import { useState } from "react";
 import { actions } from "@/lib/store";
 import { demoState } from "@/lib/demo";
 import { DIET_LABELS, DIETS } from "@/lib/foodPrefs";
-import { targets } from "@/lib/nutrition";
+import { targets, targetWarnings } from "@/lib/nutrition";
 import type { Activity, AvatarId, Diet, Gender, Goal, Macros, Profile, Supplement } from "@/lib/types";
 import { Logo } from "./Logo";
 import { Btn, Card, GhostBtn } from "./ui";
@@ -187,6 +187,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
             className="mt-3 text-sm font-medium text-brand-600 hover:text-brand-700">Use suggested targets</button>
         )}
         <p className="mt-4 text-xs text-muted">Suggested using the Mifflin-St Jeor equation. A starting point, not medical advice. Adjust any value to suit your needs.</p>
+        {profile && targetWarnings(profile).map((w) => <p key={w} role="alert" className="mt-3 rounded-xl border border-protein p-3 text-sm">{w}</p>)}
         {!validTargets && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-200">Check targets: calories 1,000–5,000; protein 0–400 g; carbs 0–800 g; fat 0–300 g.</p>}
       </div>
     ) },
@@ -223,7 +224,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
         {isEditing && onCancel ? <GhostBtn onClick={onCancel}>Cancel</GhostBtn>
           : step > 0 ? <GhostBtn onClick={() => { setError(""); setStep(step - 1); }}>Back</GhostBtn>
             : allowDemoSkip
-              ? <button onClick={() => actions.replace(demoState())} className="text-sm text-muted underline underline-offset-4 hover:text-fg">Skip, use demo data</button>
+              ? <button onClick={() => actions.startDemo(demoState())} className="text-sm text-muted underline underline-offset-4 hover:text-fg">Skip, use demo data</button>
               : <span />}
         <Btn disabled={!s.valid || saving} onClick={() => (last ? void save() : (setError(""), setStep(step + 1)))}>
           {saving ? "Saving…" : last ? (isEditing ? "Save changes" : "Create profile") : "Continue"}

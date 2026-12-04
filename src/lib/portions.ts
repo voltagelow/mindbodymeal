@@ -4,6 +4,7 @@ const amount = (n: number) => +n.toFixed(2);
 
 /** "1 piece" × 3 -> "3 pieces"; "1 cup cooked" × 2 -> "2 cups cooked"; "100 g" × 2 -> "200 g". */
 export function countUnit(unit: string, times: number): string {
+  if (unit === "1 egg white") return `${amount(times)} egg white${times > 1 ? "s" : ""}`;
   const m = unit.match(/^(\d+(?:\.\d+)?) ([a-z]+)(.*)$/i);
   if (!m) return times === 1 ? unit : `${amount(times)} × ${unit}`;
   const n = amount(Number(m[1]) * times);

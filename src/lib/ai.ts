@@ -20,11 +20,13 @@ export async function gemini(prompt: string, opts: { json?: boolean; system?: st
 
 /** Simple in-memory per-IP limiter (per serverless instance — good enough to protect a free quota). */
 const hits = new Map<string, number[]>();
-export function rateLimited(req: Request, max = 20, windowMs = 60 * 60 * 1000): boolean {
+export function rateLimited(req: Request, feature: string, max = 20, windowMs = 60 * 60 * 1000): boolean {
+  // Counted per feature, so logging meals never uses up questions.
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  const who = `${feature}:${ip}`;
   const now = Date.now();
-  const list = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
+  const list = (hits.get(who) ?? []).filter((t) => now - t < windowMs);
   list.push(now);
-  hits.set(ip, list);
+  hits.set(who, list);
   return list.length > max;
 }
