@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Describe your meal in under 500 characters." }, { status: 400 });
 
   const local = readMeal(text);
-  const access = rateLimited(req, 40) ? "limit" : await claimAi(req);
+  const access = rateLimited(req, "parse", 40) ? "busy" : await claimAi(req);
   if (access === "ok") {
     try {
       const out = await gemini(text, { json: true, system: SYSTEM });

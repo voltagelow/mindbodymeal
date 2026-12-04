@@ -105,7 +105,7 @@ export default function Progress() {
             const blob = new Blob([JSON.stringify({ profile, logs, water, days: dayRecords }, null, 2)], { type: "application/json" });
             const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mindbodymeal-data.json"; a.click();
           }}>Export</GhostBtn>
-          {!onAccount && <GhostBtn onClick={() => confirm("Replace your data with demo data?") && actions.replace(demoState())}>Load demo</GhostBtn>}
+          {!onAccount && <GhostBtn onClick={() => actions.startDemo(demoState())}>Load demo</GhostBtn>}
           {!onAccount && <GhostBtn onClick={() => confirm("Delete all data and start over?") && actions.reset()} className="hover:!border-protein">Reset</GhostBtn>}
         </div>
       </Card>

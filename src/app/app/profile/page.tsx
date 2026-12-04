@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { Onboarding } from "@/components/Onboarding";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { Card, GhostBtn } from "@/components/ui";
 import { actions, useStore } from "@/lib/store";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { DIET_LABELS } from "@/lib/foodPrefs";
-import { targets } from "@/lib/nutrition";
+import { targets, targetWarnings } from "@/lib/nutrition";
 import { saveAccountProfile } from "@/lib/profileCloud";
 import type { Profile } from "@/lib/types";
 
@@ -65,11 +66,14 @@ export default function ProfilePage() {
             <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-right">{v}</dd></div>
           ))}
         </dl>
+        {targetWarnings(profile).map((w) => <p key={w} className="mt-3 rounded-xl border border-protein p-3 text-sm">{w}</p>)}
       </Card>
       <Card className="flex items-center justify-between gap-3">
         <div><h2 className="font-semibold">Food and allergies</h2><p className="text-sm text-muted">{profile.food ? "Used to choose your meals." : "Not answered yet."}</p></div>
         <Link href="/app/profile/food" className="text-sm font-medium text-brand-600">{profile.food ? "Edit" : "Answer"}</Link>
       </Card>
+      {user && <DeleteAccount />}
+      <p className="text-center text-xs text-muted"><Link href="/privacy" className="underline">Privacy</Link> · <Link href="/terms" className="underline">Terms</Link></p>
     </div>
   );
 }

@@ -8,5 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    { url: "https://mindbodymeal.com/privacy" },
+    { url: "https://mindbodymeal.com/terms" },
   ];
 }

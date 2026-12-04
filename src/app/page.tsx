@@ -53,6 +53,7 @@ export default function Home() {
 
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
         © 2026 MindBodyMeal · Nutrition estimates are approximate and not medical advice.
+        <span className="mt-2 block"><Link href="/privacy" className="underline">Privacy</Link> · <Link href="/terms" className="underline">Terms</Link></span>
       </footer>
     </div>
   );

@@ -5,6 +5,8 @@ import { Suspense, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { allergyWarnings } from "@/lib/allergyCheck";
 import { stepItem, stepOf } from "@/lib/portions";
+import { aiNotice } from "@/lib/aiNotice";
+import { hasNegative, unusualAmounts } from "@/lib/mealCheck";
 import { authHeader } from "@/lib/authHeader";
 import { mealForTime } from "@/lib/nutrition";
 import { planEntryId, planItemOf } from "@/lib/dayPlan";
@@ -54,17 +56,18 @@ function Log({ query }: { query: string }) {
   const [notes, setNotes] = useState<string[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
+  const [big, setBig] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   async function analyze(input = text) {
     if (!input.trim()) return;
-    setBusy(true); setErr(""); setItems(null); setNotes([]); setOpen(null);
+    setBusy(true); setErr(""); setItems(null); setNotes([]); setOpen(null); setBig([]); setAsking(false);
     try {
       const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ text: input }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setItems(data.items); setSource(data.source); setNotes([...(data.notes ?? []), ...(data.access === "signin" ? ["Sign in to use AI estimates."] : data.access === "limit" ? ["Today's AI limit is reached, so this is a basic estimate."] : [])]);
+      setItems(data.items); setSource(data.source); setNotes([...(data.notes ?? []), ...[aiNotice(data, "estimate")].filter(Boolean)]);
       if (!data.items.length) setErr("Couldn't recognise any foods. Try naming them more simply, e.g. “2 eggs and toast”.");
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");
@@ -79,9 +82,14 @@ function Log({ query }: { query: string }) {
   const others = (logs[day] ?? []).filter((e) => e.meal === meal && e.id !== editing?.id && !(planItem && e.id === planEntryId(day, planItem)));
   const warnings = items && profile?.food ? allergyWarnings(items, profile.food.allergies) : [];
 
-  function save(choice?: "add" | "replace") {
+  function save(choice?: "add" | "replace", amountsOk = false) {
     if (!items?.length) return;
+    setErr("");
     if (items.some((i) => !i.name.trim())) return setErr("Give each food a name, or remove it.");
+    if (hasNegative(items)) return setErr("Calories, protein, carbs and fat can't be below 0.");
+    const unusual = unusualAmounts(items);
+    if (unusual.length && !amountsOk && !choice) return setBig(unusual);
+    setBig([]);
     if (!editing && others.length && !choice) return setAsking(true);
     const id = editing?.id ?? (planItem ? planEntryId(day, planItem) : newId());
     const source = planItem ?? planItemOf(id, day);
@@ -157,7 +165,7 @@ function Log({ query }: { query: string }) {
       )}
 
       {busy && <Card className="animate-pulse text-muted">Working out the nutrition…</Card>}
-      {err && <p className="text-sm text-protein">{err}</p>}
+      {err && <p role="alert" className="text-sm text-protein">{err}</p>}
 
       {items && items.length > 0 && (
         <Card>
@@ -225,7 +233,17 @@ function Log({ query }: { query: string }) {
               </div>
             </div>
           )}
-          {!asking && <div className="mt-4 flex items-center justify-between">
+          {big.length > 0 && (
+            <div role="alert" className="mt-4 rounded-xl border border-protein p-3 text-sm">
+              <p className="font-medium">Is this right?</p>
+              {big.map((b) => <p key={b}>{b}</p>)}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Btn type="button" onClick={() => setBig([])}>Fix it</Btn>
+                <GhostBtn type="button" onClick={() => save(undefined, true)}>Yes, save it</GhostBtn>
+              </div>
+            </div>
+          )}
+          {!asking && !big.length && <div className="mt-4 flex items-center justify-between">
             <span className="text-lg font-semibold tabular-nums">Total {total} kcal</span>
             <div className="flex gap-2">
               <GhostBtn onClick={() => { if (locked) router.push(`/app?day=${day}`); else { setItems(null); setText(""); setNotes([]); setOpen(null); } }}>Discard</GhostBtn>

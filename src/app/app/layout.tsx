@@ -43,14 +43,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const activeUid = useRef<string | null>(null);
   const profileRef = useRef(profile);
 
+  // Waits for the sign-in check: the demo is only for guests.
   useEffect(() => {
+    if (account.status === "checking" || account.status === "loading") return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get("demo") === "1") {
-      actions.replace(demoState());
-      url.searchParams.delete("demo");
-      window.history.replaceState(null, "", url.pathname);
-    }
-  }, []);
+    if (url.searchParams.get("demo") !== "1") return;
+    url.searchParams.delete("demo");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    if (account.status === "guest") actions.startDemo(demoState());
+  }, [account.status]);
 
   useEffect(() => {
     profileRef.current = profile;

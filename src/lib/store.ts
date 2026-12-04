@@ -134,9 +134,9 @@ export const actions = {
   setProfile: (profile: Profile) => set({ profile }),
   clearProfile: () => set({ profile: null }),
   addEntry: (e: Entry, day = dayKey()) => {
+    if (!parseEntry(e.id, { ...e, day })) throw new Error("Check the meal: calories, protein, carbs and fat must be 0 or more, with at most 50 items.");
     if (accountUid) {
       assertWritable();
-      if (!parseEntry(e.id, { ...e, day })) throw new Error("Check the meal: calories must be 0 or more, with at most 50 items.");
       setSync({ message: "" });
       save(accountUid, saveEntry(accountUid, day, e));
       return;
@@ -176,6 +176,14 @@ export const actions = {
     set({ days: { ...state.days, [day]: next } });
   },
   // Demo data and reset only ever affect this device, never an account.
-  replace: (s: AppState) => { if (!accountUid) set(s); },
+  /** Asks first when this device already has something to lose. */
+  startDemo: (demo: AppState) => {
+    load();
+    if (accountUid) return;
+    const some = (o: object | undefined) => Object.keys(o ?? {}).length > 0;
+    if ((state.profile || some(state.logs) || some(state.water) || some(state.days))
+      && !window.confirm("This replaces your profile and everything logged on this device with sample data. You can't undo it. Continue?")) return;
+    set(demo);
+  },
   reset: () => { if (!accountUid) set(EMPTY); },
 };

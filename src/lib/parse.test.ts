@@ -46,3 +46,39 @@ test("amounts step up and down with their nutrition", () => {
   assert.equal(stepItem({ ...item, qty: "1/2 avocado" }, 1).qty, "1/2 avocado");
   assert.equal(countUnit("1 cup cooked", 2), "2 cups cooked");
 });
+
+test("millilitres, litres, kilos and spoons are weights, not counts", () => {
+  const kcal = (t: string) => readMeal(t).items.reduce((n, i) => n + i.kcal, 0);
+  assert.deepEqual(read("500 ml milk"), ["Milk: 500 ml"]);
+  assert.equal(kcal("500 ml milk"), 250);
+  assert.equal(kcal("1 litre milk"), 500);
+  assert.equal(kcal("milk 250 ml"), 125);
+  assert.equal(kcal("1 kg chicken"), 1650);
+  assert.deepEqual(read("2 tbsp peanut butter"), ["Peanut Butter: 2 tbsp"]);
+  assert.ok(kcal("2 tbsp milk") < 25);
+});
+
+test("a large bare number is a weight or is questioned", () => {
+  assert.deepEqual(read("chicken 150"), ["Chicken: 150 g"]);
+  assert.equal(readMeal("chicken 150").notes.length, 1);
+  assert.deepEqual(read("chicken 65"), ["Chicken 65: 1 plate"]);
+  assert.deepEqual(read("50 samosa"), ["Samosa: 1 piece"]);
+  assert.deepEqual(read("10 almonds"), ["Almonds: 10 pieces"]);
+  assert.ok(readMeal("10 almonds").items[0].kcal < 80);
+});
+
+test("a dish's main ingredient isn't added twice", () => {
+  assert.deepEqual(read("chicken biryani"), ["Chicken Biryani: 1 plate"]);
+  assert.deepEqual(read("200g chicken biryani"), ["Chicken Biryani: 200 g"]);
+  assert.deepEqual(read("2 cheese sandwich"), ["Cheese Sandwich: 2 sandwiches"]);
+  assert.deepEqual(read("idli sambar"), ["Idli: 1 piece", "Sambar: 1 katori"]);
+  assert.ok(readMeal("half plate chole bhature").items[0].kcal > 350);
+});
+
+test("weights of katori dishes and soya chunks", () => {
+  assert.equal(readMeal("300 g chicken curry").items[0].qty, "2 katoris");
+  assert.equal(readMeal("100g soya chunks").items[0].protein, 52);
+  assert.match(readMeal("100g soya chunks").notes[0], /dry weight/);
+  assert.deepEqual(read("6 egg whites and 2 scoops whey"), ["Egg Whites: 6 egg whites", "Whey: 2 scoops"]);
+  assert.deepEqual(readMeal("2 scoops whey").notes, []);
+});

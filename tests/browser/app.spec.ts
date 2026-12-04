@@ -1,0 +1,68 @@
+import { expect, test } from "@playwright/test";
+
+const profile = { name: "Test", sex: "male", age: 28, heightCm: 178, weightKg: 75, goal: "gain", diet: "omnivore", activity: "active" };
+const save = (extra = {}) => ({ profile, logs: {}, water: {}, days: {}, ...extra });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((s) => { if (!localStorage.getItem("mbm:v1")) localStorage.setItem("mbm:v1", s); }, JSON.stringify(save()));
+});
+
+test("Ask AI answers without crashing, and fits a phone", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/app/ask");
+  await page.getByLabel("Your question").fill("What should I eat to gain weight?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("To gain muscle")).toBeVisible();
+  await expect(page.getByText("AI isn't available right now")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Progress" }).last().click();
+  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("500 ml of milk is about 250 kcal", async ({ page }) => {
+  await page.goto("/app/log?meal=snack");
+  await page.getByPlaceholder("…or type it").fill("500 ml milk");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("Total 250 kcal")).toBeVisible();
+});
+
+test("negative food is refused and huge food is questioned", async ({ page }) => {
+  await page.goto("/app/log?meal=snack");
+  await page.getByRole("button", { name: "Enter it by hand" }).click();
+  await page.getByLabel("Food name").fill("X");
+  await page.getByLabel("Calories").fill("-500");
+  await page.getByRole("button", { name: "Add to snack" }).click();
+  await expect(page.getByText("can't be below 0")).toBeVisible();
+  await page.getByLabel("Calories").fill("61000");
+  await page.getByRole("button", { name: "Add to snack" }).click();
+  await expect(page.getByText("Is this right?")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, save it" }).click();
+  await expect(page).toHaveURL(/\/app\?day=/);
+});
+
+test("the demo asks before replacing data", async ({ page }) => {
+  const name = () => page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile.name);
+  let asked = 0;
+  page.once("dialog", (d) => { asked++; void d.dismiss(); });
+  await page.goto("/app?demo=1");
+  await expect(page.getByRole("heading", { name: "Hi, Test" })).toBeVisible();
+  expect(asked).toBe(1);
+  expect(await name()).toBe("Test");
+  page.once("dialog", (d) => void d.accept());
+  await page.goto("/app?demo=1");
+  await expect(page.getByRole("heading", { name: "Hi, Alex" })).toBeVisible();
+});
+
+test("a very low target is raised and explained", async ({ page }) => {
+  await page.addInitScript((s) => localStorage.setItem("mbm:v1", s), JSON.stringify(save({ profile: { ...profile, sex: "female", age: 60, heightCm: 150, weightKg: 42, goal: "lose", activity: "sedentary" } })));
+  await page.goto("/app/profile");
+  await expect(page.getByText(/^1,200 kcal/)).toBeVisible();
+  await expect(page.getByText("We raised your target")).toBeVisible();
+});
+
+for (const path of ["privacy", "terms"]) test(`${path} page opens`, async ({ page }) => {
+  expect((await page.goto(`/${path}`))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
