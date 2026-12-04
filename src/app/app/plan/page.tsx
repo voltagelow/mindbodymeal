@@ -14,6 +14,7 @@ import { Btn, Card, GhostBtn } from "@/components/ui";
 import { FoodPrompt } from "@/components/FoodPrompt";
 import { MealSwap } from "@/components/MealSwap";
 import { PlanTag } from "@/components/PlanTag";
+import { ESTIMATES_TEXT } from "@/components/Estimates";
 
 const MARKED = { done: "Done", changed: "Changed", skipped: "Skipped" };
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
@@ -99,7 +100,7 @@ export default function Plan() {
         ))}
       </ol>
       <Link href="/app"><Btn className="w-full">Go to Today</Btn></Link>
-      <p className="text-xs text-muted">Beta: meals, calories and allergy labels haven&apos;t been checked by a dietitian yet. Check labels if you have an allergy. Not medical advice. Skip any exercise that hurts.</p>
+      <p className="text-xs text-muted">{ESTIMATES_TEXT} Calories and allergy labels can be wrong, so check labels if you have an allergy. Skip any exercise that hurts. See vitamins and minerals in <Link href="/app/nutrition" className="underline">Nutrition</Link>.</p>
     </div>
   );
 }

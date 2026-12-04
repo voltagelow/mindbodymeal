@@ -6,7 +6,9 @@ export const metadata: Metadata = { title: "Terms" };
 export default function TermsPage() {
   return <InfoPage title="Terms" updated="4 December 2026" sections={[
     ["Not medical advice", [
-      "Calories, targets, meal plans, workouts and AI answers are general estimates and can be wrong.",
+      "This is not a medical service. Nothing in the app has been approved or checked by a doctor, dietitian or health authority.",
+      "Calories, protein, vitamins, minerals, targets, meal plans, workouts and AI answers are estimates. They can be wrong, and your real intake can be quite different.",
+      "Food ideas and other suggestions are recommendations only. Don't use them to diagnose or treat any health problem.",
       "Ask a doctor or dietitian first if you are pregnant, have a health condition, take medicine, or have had an eating disorder.",
       "Stop any exercise that hurts. In an emergency, call your local emergency number.",
     ]],

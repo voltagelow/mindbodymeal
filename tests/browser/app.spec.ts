@@ -66,3 +66,20 @@ for (const path of ["privacy", "terms"]) test(`${path} page opens`, async ({ pag
   expect((await page.goto(`/${path}`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("Nutrition shows estimates for the plan, with a clear warning and no crash", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
+  await page.addInitScript((s) => localStorage.setItem("mbm:v1", s), JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
+  await page.goto("/app/nutrition");
+  await expect(page.getByRole("heading", { name: "Nutrition" })).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("Estimates only");
+  await expect(page.getByRole("note")).toContainText("not a medical service");
+  await expect(page.getByRole("heading", { name: "Vitamin B12" })).toBeVisible();
+  await expect(page.getByText(/of 16 on target/)).toBeVisible();
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(page.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});

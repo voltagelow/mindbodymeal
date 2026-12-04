@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts src/lib/nutrition/*.test.ts",
     "test:browser": "playwright test",
     "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-mindbodymeal \"node --test tests/firestore.rules.test.mjs\""
   },
