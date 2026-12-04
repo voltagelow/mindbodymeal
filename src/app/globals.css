@@ -12,6 +12,10 @@
   --color-protein: #e0703c;
   --color-carbs: #3b82c4;
   --color-fat: #d4a21f;
+  /* Nutrient status. Always shown with an icon and a word, never colour alone. */
+  --color-good: #23a865;
+  --color-warn: #fbb315;
+  --color-bad: #dc3c3d;
 }
 
 :root { --bg: #faf8f5; --card: #ffffff; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4; }

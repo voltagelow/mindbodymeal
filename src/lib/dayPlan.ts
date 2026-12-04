@@ -2,6 +2,7 @@ import type { Check, DayRecord, FoodItem, MealType, Profile, SupplementTiming } 
 import { targets } from "./nutrition.ts";
 import { dishAllowed, dishFood, MEAL_SHARE, pickMeal, type PlannedMeal } from "./meals.ts";
 import { dailyWorkout, daySeed } from "./plan.ts";
+import { improvePlan } from "./nutrition/suggest.ts";
 import { doseText, servingNutrition, SUPPLEMENT_TIMING_LABELS, timesOf } from "./supplements.ts";
 
 export interface PlanItem {
@@ -41,6 +42,14 @@ export function suggestedPlan(profile: Profile, day: string, record?: DayRecord)
   return { source: "self", items: todayItems(profile, day, record).filter((i) => !isOwnItem(i.id)) };
 }
 
+/** Choosing a day's meals takes a few dozen milliseconds, so recent choices are kept. */
+const remembered = new Map<string, Record<MealType, PlannedMeal | null>>();
+function remember(key: string, meals: Record<MealType, PlannedMeal | null>) {
+  remembered.delete(key);
+  remembered.set(key, meals);
+  if (remembered.size > 60) remembered.delete(remembered.keys().next().value!);
+}
+
 /** Today's checklist: the plan, with the client's own supplements placed around it. */
 export function todayItems(profile: Profile, day: string, record?: DayRecord): PlanItem[] {
   const t = targets(profile);
@@ -54,8 +63,22 @@ export function todayItems(profile: Profile, day: string, record?: DayRecord): P
   const proteinGoal = (type: MealType) => Math.max(0, t.protein - fromSupplements("protein")) * MEAL_SHARE[type];
   const pick = (type: MealType, notId?: string) => profile.food
     ? pickMeal(type, { diet: profile.diet, food: profile.food }, goal(type), type === "dinner" ? seed * 7 + 3 : seed, record?.swaps?.[type], notId, proteinGoal(type)) : null;
-  const lunch = pick("lunch");
-  const chosen: Record<MealType, PlannedMeal | null> = { breakfast: pick("breakfast"), lunch, snack: pick("snack"), dinner: pick("dinner", lunch?.id) };
+  const key = JSON.stringify([profile, day, record?.swaps ?? null]);
+  const chosen = remembered.get(key) ?? choose();
+  remember(key, chosen);
+  function choose(): Record<MealType, PlannedMeal | null> {
+    const lunch = pick("lunch");
+    const chosen: Record<MealType, PlannedMeal | null> = { breakfast: pick("breakfast"), lunch, snack: pick("snack"), dinner: pick("dinner", lunch?.id) };
+    // Then make the day better at vitamins and minerals, without losing protein or changing calories much.
+    // Meals the person chose themselves are kept.
+    if (profile.food) {
+      const types = (Object.keys(chosen) as MealType[]).filter((type) => chosen[type]);
+      const better = improvePlan(types.map((type) => ({ type, planned: chosen[type]!, goalKcal: goal(type), goalProtein: proteinGoal(type), locked: !!record?.swaps?.[type] })),
+        { diet: profile.diet, food: profile.food }, profile.sex, seed);
+      types.forEach((type, i) => { chosen[type] = better[i]; });
+    }
+    return chosen;
+  }
   const mealItem = (type: MealType): PlanItem[] => {
     const p = chosen[type];
     return p ? [{
