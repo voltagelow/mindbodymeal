@@ -200,7 +200,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <button onClick={importLocalProfile} className="w-full rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-brand-400">Save this device profile to my account</button>
             <button onClick={() => setStartFresh(true)} className="w-full text-sm font-medium text-muted underline underline-offset-4">Create a new profile</button>
           </div>
-          {saveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-200">{saveError}</p>}
+          {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
         </Card>
       </div>
     );
@@ -218,7 +218,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Btn className="w-full" onClick={importLocalProfile}>Use this profile</Btn>
               <button onClick={() => setStartFresh(true)} className="w-full rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-brand-400">Start a new profile</button>
             </div>
-            {saveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-200">{saveError}</p>}
+            {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
           </Card>
         </div>
       );

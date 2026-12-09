@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/Icon";
-import { DeveloperInfo } from "@/components/DeveloperInfo";
+import { HeroActions } from "@/components/HeroActions";
 import { LandingPreview } from "@/components/LandingPreview";
 
 const STEPS: { icon: IconName; title: string; body: string }[] = [
@@ -15,8 +15,6 @@ const FAQ = [
   { q: "Does it understand home-cooked Indian food?", a: "Yes. Type or say everyday dishes like dal, roti, poha, idli or paneer bhurji, and get calories, protein and key vitamins and minerals. All numbers are estimates." },
   { q: "What if I don't like a suggested meal?", a: "Tap Swap on any meal for another that fits your calories, protein and diet. Dishes you swipe right on come up more often." },
 ];
-
-const DIETS = ["Vegetarian", "Eggetarian", "Non-vegetarian", "Vegan", "Jain"];
 
 export default function Home() {
   return (
@@ -45,22 +43,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="flex flex-col items-start gap-2">
-              <div className="flex flex-wrap items-center gap-4">
-                <Link href="/app" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-600 px-8 text-[15px] font-semibold text-on-brand hover:bg-brand-700">
-                  Build my meal plan <Icon name="arrowRight" className="h-4 w-4" />
-                </Link>
-                <a href="#how-it-works" className="px-2 py-2 text-[15px] font-semibold text-brand-600 hover:underline">See how it works</a>
-              </div>
-              <p className="text-[13px] text-muted">Free · No account needed · Your meals stay on this device unless you sign in</p>
-            </div>
-
-            <div className="flex flex-col gap-2 border-t border-line pt-3">
-              <span className="text-[13px] font-medium text-muted">Made for your kitchen</span>
-              <ul className="flex flex-wrap gap-2" aria-label="Diets we plan for">
-                {DIETS.map((d) => <li key={d} className="rounded-full border border-line bg-card px-4 py-2 text-[13px] font-medium text-muted">{d}</li>)}
-              </ul>
-            </div>
+            <HeroActions />
           </div>
 
           <div className="flex justify-center md:justify-end">
@@ -106,7 +89,6 @@ export default function Home() {
           </div>
         </section>
 
-        <DeveloperInfo />
       </main>
 
       <footer className="w-full border-t border-line bg-soft">
