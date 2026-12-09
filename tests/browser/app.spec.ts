@@ -252,9 +252,10 @@ test("a weekly supplement is saved with its day", async ({ page }) => {
   await page.getByLabel("How often").selectOption({ label: "Once a week" });
   await page.getByLabel("On", { exact: true }).selectOption({ label: "Sunday" });
   await expect(page.getByText("Today shows it only on that day.")).toBeVisible();
-  // Saving goes back to Today.
+  // Saving goes back to Today, which says the plan was updated because the schedule changed.
   await page.getByRole("button", { name: "Save" }).click();
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/\/app\?changed=supplements$/);
+  await expect(page.getByText(/We updated today's meals/)).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile.supplements[0]);
   expect([saved.every, saved.on]).toEqual(["week", 0]);
   await page.goto("/app/profile/supplements");

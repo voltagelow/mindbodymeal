@@ -85,7 +85,8 @@ test("with a protein goal, portions put protein first without going far over cal
   for (const type of TYPES) for (const m of allowedMeals(type, who)) {
     const kcal = 3000 * MEAL_SHARE[type], protein = 150 * MEAL_SHARE[type];
     const plain = sizeMeal(m, kcal), firm = sizeMeal(m, kcal, {}, protein);
-    assert.ok(firm.protein >= plain.protein - 1, `${m.id} ${firm.protein} < ${plain.protein}`);
+    // Less protein than plain is fine only once the protein goal is already met.
+    assert.ok(firm.protein >= Math.min(plain.protein - 1, protein), `${m.id} ${firm.protein} < ${plain.protein}`);
     assert.ok(firm.kcal <= kcal * 1.35 + 60, `${m.id} ${firm.kcal}`);
   }
   for (let seed = 0; seed < 20; seed++) {

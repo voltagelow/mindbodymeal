@@ -111,7 +111,9 @@ export function SupplementSetup() {
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);
-      router.replace("/app");
+      // Meals are sized around what supplements give, so say so when that changed.
+      const fills = (xs: Supplement[] = []) => JSON.stringify(xs.filter((x) => !x.paused).map((x) => [servingNutrition(x), timesOf(x).length, x.every ?? "", x.on ?? ""]));
+      router.replace(fills(currentProfile.supplements) !== fills(next.supplements) ? "/app?changed=supplements" : "/app");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your supplements.");
     } finally { setSaving(false); }

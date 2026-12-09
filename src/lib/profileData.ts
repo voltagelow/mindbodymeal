@@ -1,5 +1,5 @@
 import type { Activity, AvatarId, Gender, Goal, Macros, MyFood, Profile, Supplement } from "./types";
-import { MAX_MY_FOODS, parseMyFood } from "./myFoods.ts";
+import { MAX_MY_FOODS, myFoodsForCloud, parseMyFood } from "./myFoods.ts";
 import { DIETS, parseFoodPrefs } from "./foodPrefs.ts";
 import { parseSupplement } from "./supplements.ts";
 
@@ -107,4 +107,9 @@ export function parseProfile(value: unknown): Profile | null {
     ...(food ? { food } : {}),
     ...(myFoods?.length ? { myFoods } : {}),
   };
+}
+
+/** The profile in a shape the cloud database can store: it doesn't allow a list inside a list. */
+export function profileForCloud(profile: Profile) {
+  return profile.myFoods ? { ...profile, myFoods: myFoodsForCloud(profile.myFoods) } : profile;
 }

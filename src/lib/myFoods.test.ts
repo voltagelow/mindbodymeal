@@ -58,3 +58,19 @@ test("own foods join the dish list: recipes count every nutrient, labels only ca
   assert.equal(DISHES.my_sambar, undefined);
   assert.equal(itemAmounts([s]).otherKcal, s.kcal, "a deleted food counts as unknown");
 });
+
+test("a profile with own foods can be saved to the cloud, which allows no list inside a list, and read back", async () => {
+  const { parseProfile, profileForCloud } = await import("./profileData.ts");
+  const profile = {
+    name: "A", sex: "male" as const, age: 30, heightCm: 175, weightKg: 75, goal: "gain" as const, diet: "omnivore" as const, activity: "active" as const,
+    food: { allergies: [], avoid: [], regions: [], unavailable: [] },
+    supplements: [{ name: "Whey", timing: "after-workout" as const, timings: ["after-workout" as const], dose: { count: 1, unit: "scoop" }, nutrients: { calcium: 100 } }],
+    myFoods: [{ id: "my_abcdef", name: "Chicken rice bowl", unit: "bowl", parts: [["kabuli", 20], ["chicken", 100], ["rice", 30]] as [string, number][] }],
+  };
+  const cloud = profileForCloud(parseProfile(profile)!);
+  const nested = (v: unknown): boolean => Array.isArray(v) ? v.some((x) => Array.isArray(x) || nested(x))
+    : typeof v === "object" && v !== null ? Object.values(v).some(nested) : false;
+  assert.equal(nested(cloud), false, "no list inside a list anywhere");
+  // Read back from the cloud, it's the same profile.
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(cloud))), parseProfile(profile));
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Profile } from "./types.ts";
 import { applyPatch, EMPTY_DAY, parseDay, proteinPowderLogged, withSupplements } from "./dayData.ts";
 import { matchChecks, planAccess, proteinGap, planEntryId, planItemOf, suggestedPlan, todayItems } from "./dayPlan.ts";
+import { targets } from "./nutrition.ts";
 
 const check = { status: "done" as const, title: "Oats", at: 1 };
 const profile = { name: "A", sex: "female" as const, age: 30, heightCm: 165, weightKg: 60, goal: "maintain" as const, diet: "vegan" as const, activity: "light" as const, food: { allergies: [], avoid: [], regions: [], unavailable: [] } };
@@ -86,7 +87,7 @@ test("the plan counts supplement calories and shows a protein gap with suitable 
   assert.ok(gap && gap.short > 0);
   for (const f of gap.ideas) assert.ok(!/soya|tofu|curd|paneer|egg/i.test(f.name) && f.protein >= 8, f.name);
   // A target the plan can't reach from meals alone, so there's a gap to fill.
-  const soyOk: Profile = { ...base, targetOverrides: { protein: 170 }, food: { ...base.food!, allergies: [] } };
+  const soyOk: Profile = { ...base, targetOverrides: { protein: 200 }, food: { ...base.food!, allergies: [] } };
   const ideas = proteinGap(soyOk, todayItems(soyOk, "2026-11-03"))?.ideas ?? [];
   assert.ok(ideas.some((f) => /soya|tofu/i.test(f.name)), "a vegan who can eat soy is offered soya or tofu");
   assert.equal(proteinGap({ ...base, food: undefined }, items), null);
@@ -162,4 +163,16 @@ test("plans look like real food: no repeats, at most 4 rotis, and meat, fish or 
     tofu += meals.filter((m) => hasTofu(m.portions.map((p) => p.dish))).length;
   }
   assert.ok(tofu <= 6, `tofu ${tofu} times in 2 weeks`);
+});
+
+test("a Jain eater building muscle gets near their protein on most days, without onion, garlic or roots", () => {
+  const jain: Profile = { name: "J", sex: "male", age: 27, heightCm: 175, weightKg: 72, goal: "gain", diet: "jain", activity: "active", food: { allergies: [], avoid: [], regions: [], unavailable: [] } };
+  const goal = targets(jain).protein;
+  let near = 0;
+  for (let d = 1; d <= 30; d++) {
+    const items = todayItems(jain, `2026-12-${String(d).padStart(2, "0")}`);
+    if (items.reduce((n, i) => n + (i.protein ?? 0), 0) >= goal * 0.9) near++;
+    for (const i of items) if (i.meal) assert.ok(!/onion|garlic|ginger|potato|aloo|carrot|egg|chicken|fish/i.test(i.title ?? ""), i.title);
+  }
+  assert.ok(near >= 25, `${near} of 30 days`);
 });

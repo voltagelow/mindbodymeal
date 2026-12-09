@@ -22,11 +22,12 @@ export default function TodayPage() {
 }
 
 function TodayForUrl() {
-  const day = dayFromUrl(useSearchParams());
-  return <Today key={day} initialDay={day} />;
+  const params = useSearchParams();
+  const day = dayFromUrl(params);
+  return <Today key={day} initialDay={day} supplementsChanged={params.get("changed") === "supplements"} />;
 }
 
-function Today({ initialDay }: { initialDay: string }) {
+function Today({ initialDay, supplementsChanged }: { initialDay: string; supplementsChanged: boolean }) {
   const { profile, logs, water, days } = useStore();
   const [day, setDay] = useState(initialDay);
   if (!profile) return null;
@@ -76,6 +77,11 @@ function Today({ initialDay }: { initialDay: string }) {
         <Link href={`/app/log?day=${day}&tab=activity`} className="rounded-full border border-line bg-card px-4 py-2.5 text-center font-medium hover:border-brand-400">Add activity</Link>
       </div>
 
+      {supplementsChanged && (
+        <p role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">
+          We updated today&apos;s meals, because your supplements now give different protein or calories. Meals you already changed or ticked stay as they are.
+        </p>
+      )}
       {!profile.food && <FoodPrompt />}
       {profile.food && day === dayKey() && <NextUp profile={profile} day={day} items={items} record={record} entries={entries} eaten={eaten} target={t} />}
 
