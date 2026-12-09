@@ -7,9 +7,7 @@ import { BodyProgress, PlanProgress } from "@/components/PlanProgress";
 import { Card, GhostBtn } from "@/components/ui";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { syncMyFoods } from "@/lib/meals";
-import { takenSupplements } from "@/lib/dayPlan";
-import { averageAmounts, itemAmounts, loggedDays, nutrientRows } from "@/lib/nutrition/analyse";
+import { weekGaps } from "@/lib/gaps";
 
 export default function Progress() {
   const { profile, logs, water, days: dayRecords, sync } = useStore();
@@ -32,12 +30,7 @@ export default function Progress() {
   const recent = days.slice().reverse().flatMap((d) => (logs[d.k] ?? []).slice().sort((a, b) => b.time - a.time).map((entry) => ({ day: d.k, entry }))).slice(0, 5);
 
   // Vitamins and minerals from the days logged in full this week, as on the Nutrition page.
-  syncMyFoods(profile.myFoods);
-  const eaten = loggedDays(logs, days.slice(7).map((d) => d.k).reverse(), t.kcal);
-  const rows = eaten.used.length
-    ? nutrientRows(averageAmounts(eaten.used.map((d) => itemAmounts((logs[d] ?? []).flatMap((e) => e.items)))), profile.sex, takenSupplements(profile, dayRecords, eaten.used, dayKey()))
-    : [];
-  const gaps = rows.filter((r) => r.status === "low");
+  const { low: gaps, days: fullDays } = weekGaps(profile, logs, dayRecords);
   const pct = (amount: number, target: number) => (target ? Math.round((amount / target) * 100) : 0);
   const checks = [
     ...gaps.slice(0, 2).map((r) => ({ name: r.info.name, pct: pct(r.amount, r.target), low: true })),
@@ -87,10 +80,10 @@ export default function Progress() {
           <div className="flex flex-col gap-4">
             <header className="flex flex-col gap-1">
               <span className="text-[11px] font-medium uppercase tracking-wide text-tertiary">Weekly nutrient check</span>
-              <h2 className="text-xl font-semibold">{gaps.length ? `Low on ${gaps.slice(0, 2).map((g) => g.info.name).join(" and ")}` : eaten.used.length ? "No big gaps this week" : "Log a few full days"}</h2>
+              <h2 className="text-xl font-semibold">{gaps.length ? `Low on ${gaps.slice(0, 2).map((g) => g.info.name).join(" and ")}` : fullDays ? "No big gaps this week" : "Log a few full days"}</h2>
               <p className="text-[13px] text-muted">
-                {eaten.used.length
-                  ? `From ${eaten.used.length} ${eaten.used.length === 1 ? "day" : "days"} you logged in full. Estimates only, not medical advice.`
+                {fullDays
+                  ? `From ${fullDays} ${fullDays === 1 ? "day" : "days"} you logged in full. Estimates only, not medical advice.`
                   : "We check vitamins and minerals once at least half a day's calories are logged."}
               </p>
             </header>

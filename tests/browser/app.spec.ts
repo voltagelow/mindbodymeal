@@ -324,3 +324,30 @@ test("Today's Next card logs the planned meal in one tap, and a past meal can be
   await expect(page.getByText("166 kcal").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a diet picked on the landing page is already chosen in setup", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.removeItem("mbm:v1"); } });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jain" }).click();
+  await expect(page.getByRole("button", { name: "Jain" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: /Build my meal plan/ }).click();
+  await expect(page.getByText("Step 1 of 4 · Dietary preferences")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Jain/ })).toHaveAttribute("aria-checked", "true");
+});
+
+test("Dish preferences starts with dishes for what the person was low on this week", async ({ page }) => {
+  const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
+  await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } },
+    JSON.stringify(save({ profile: { ...profile, sex: "female", goal: "lose", activity: "sedentary", diet: "vegetarian", food } })));
+  await page.goto("/app/profile/dishes");
+  await expect(page.getByText(/Log a few full days and the cards will start/)).toBeVisible();
+  await page.goto("/app/log?meal=lunch");
+  await page.getByLabel(/what you ate/i).fill("6 roti, 2 bowls rice, 2 katori dal tadka");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await page.getByRole("button", { name: "Add to lunch" }).click();
+  await expect(page).toHaveURL(/\/app\?day=/);
+  await page.goto("/app/profile/dishes");
+  await expect(page.getByRole("heading", { name: "Dishes to fill your gaps" })).toBeVisible();
+  await expect(page.getByText(/you've been low on .*Vitamin B12/)).toBeVisible();
+  await expect(page.getByText(/Helps your low /).first()).toBeVisible();
+});

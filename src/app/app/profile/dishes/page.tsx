@@ -7,6 +7,7 @@ import { getFirebaseAuth } from "@/lib/firebase";
 import { saveAccountProfile } from "@/lib/profileCloud";
 import { NUTRIENTS, type NutrientKey } from "@/lib/nutrition/nutrients";
 import { tasteDeck, withSwipe, withoutSwipe } from "@/lib/taste";
+import { gapFocus, weekGaps } from "@/lib/gaps";
 import { DISHES, MEALS } from "@/lib/meals";
 import type { FoodPrefs } from "@/lib/types";
 import { FoodPrompt } from "@/components/FoodPrompt";
@@ -18,12 +19,20 @@ export default function DishesPage() {
   return <Suspense><Dishes /></Suspense>;
 }
 
-/** Swipe more meals any time. With ?focus=iron,vitB12 the deck starts with meals rich in those. */
+/**
+ * Swipe more meals any time. Meals rich in what the person has been low on this week come first,
+ * or in the nutrients named by ?focus=iron,vitB12.
+ */
 function Dishes() {
-  const { profile } = useStore();
+  const { profile, logs, days } = useStore();
   const router = useRouter();
   const params = useSearchParams();
-  const focus = (params.get("focus") ?? "").split(",").filter((k): k is NutrientKey => NUTRIENTS.some((n) => n.key === k)).slice(0, 3);
+  const asked = (params.get("focus") ?? "").split(",").filter((k): k is NutrientKey => NUTRIENTS.some((n) => n.key === k)).slice(0, 3);
+  // Worked out once per visit, with the deck, so the cards don't change while the person swipes.
+  const [gaps] = useState(() => (profile ? weekGaps(profile, logs, days) : null));
+  const focus = asked.length ? asked : gaps ? gapFocus(gaps) : [];
+  const nameOf = (k: NutrientKey) => NUTRIENTS.find((n) => n.key === k)!.name;
+  const list = (keys: NutrientKey[]) => { const n = keys.map(nameOf); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(""); };
   const [food, setFood] = useState<FoodPrefs | undefined>(profile?.food);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,8 +69,13 @@ function Dishes() {
         </h1>
         <p className="mx-auto max-w-prose text-pretty text-[15px] text-muted">
           {focus.length
-            ? `These meals are rich in ${focus.map((k) => NUTRIENTS.find((n) => n.key === k)!.name).join(" and ")}. Favourites come up more often in your plan.`
+            ? `${asked.length ? "" : `From the food you logged this week, you've been low on ${list(focus)}. `}Meals rich in ${asked.length ? list(focus) : "them"} come first. Favourites come up more often in your plan.`
             : "Favourites come up more often in your plan. Skipped meals come up less, but you can still swap to them."}
+        </p>
+        <p className="mx-auto max-w-prose text-pretty text-[13px] text-muted">
+          {focus.length
+            ? "Estimates from your logs, not a medical test. Speak to a doctor before changing your diet for a health reason."
+            : gaps?.days ? "No big gaps in what you logged this week." : "Log a few full days and the cards will start with dishes for anything you're low on."}
         </p>
       </header>
 

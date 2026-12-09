@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { actions } from "@/lib/store";
 import { demoState } from "@/lib/demo";
 import { ALLERGENS, DIET_LABELS, DIETS, REGIONS, type Allergen, type Region } from "@/lib/foodPrefs";
@@ -78,7 +79,7 @@ const MACRO_FIELDS: { key: MacroKey; label: string; unit: string; min: number; m
   { key: "fat", label: "Fat", unit: "g", min: 0, max: 300 },
 ];
 
-function draftFromProfile(profile?: Profile | null): ProfileDraft {
+function draftFromProfile(profile?: Profile | null, linkDiet: Diet | null = null): ProfileDraft {
   return {
     name: profile?.name ?? "",
     sex: profile?.sex ?? null,
@@ -86,7 +87,7 @@ function draftFromProfile(profile?: Profile | null): ProfileDraft {
     heightCm: profile ? String(profile.heightCm) : "",
     weightKg: profile ? String(profile.weightKg) : "",
     goal: profile?.goal ?? null,
-    diet: profile?.diet ?? null,
+    diet: profile?.diet ?? linkDiet,
     activity: profile?.activity ?? null,
     gender: profile?.gender ?? null,
     avatarId: profile?.avatarId ?? "sun",
@@ -106,7 +107,9 @@ function draftFromProfile(profile?: Profile | null): ProfileDraft {
 
 export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = true, onSave, onCancel }: OnboardingProps) {
   const [step, setStep] = useState(0);
-  const [p, setP] = useState(() => draftFromProfile(initialProfile));
+  // The landing page can pass a diet the person tapped, as /app?diet=vegetarian.
+  const fromLink = useSearchParams().get("diet");
+  const [p, setP] = useState(() => draftFromProfile(initialProfile, fromLink && fromLink in DIET_LABELS ? (fromLink as Diet) : null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const up = (patch: Partial<ProfileDraft>) => setP((x) => ({ ...x, ...patch }));
@@ -211,7 +214,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
           <Num id="onboarding-height" label="Height" unit="cm" value={p.heightCm} min={100} max={250} step={0.1} onChange={(heightCm) => up({ heightCm })} />
           <Num id="onboarding-weight" label="Weight" unit="kg" value={p.weightKg} min={30} max={350} step={0.1} onChange={(weightKg) => up({ weightKg })} />
         </section>
-        {p.age !== "" && Number(p.age) < 18 && <p role="alert" className="-mt-4 text-sm text-red-700 dark:text-red-200">Personalized nutrition targets are available for adults 18 and over.</p>}
+        {p.age !== "" && Number(p.age) < 18 && <p role="alert" className="-mt-4 text-sm text-red-700">Personalized nutrition targets are available for adults 18 and over.</p>}
         {chipGroup("Sex", "For the calorie estimate", (["female", "male"] as const).map((sex) => (
           <button key={sex} type="button" aria-pressed={p.sex === sex} onClick={() => up({ sex })} className={chip(p.sex === sex)}>{p.sex === sex && <Icon name="check" className="h-4 w-4" />}{sex === "male" ? "Male" : "Female"}</button>
         )), "Only used to estimate how many calories you burn.")}
@@ -250,7 +253,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
             )}
             <p className="mt-3 text-xs text-muted">Worked out from your details with the Mifflin-St Jeor equation. A starting point, not medical advice. You can change them any time in My Plan.</p>
             {profile && targetWarnings(profile).map((w) => <p key={w} role="alert" className="mt-3 rounded-xl border border-protein p-3 text-sm">{w}</p>)}
-            {!validTargets && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-200">Check targets: calories 1,000–5,000; protein 0–400 g; carbs 0–800 g; fat 0–300 g.</p>}
+            {!validTargets && <p role="alert" className="mt-2 text-sm text-red-700">Check targets: calories 1,000–5,000; protein 0–400 g; carbs 0–800 g; fat 0–300 g.</p>}
           </section>
         )}
       </>
@@ -312,7 +315,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
               <p className="text-pretty text-base leading-7 text-muted md:text-lg">{s.lead}</p>
             </header>
             {s.body}
-            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{error}</p>}
+            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
               {isEditing && onCancel ? <GhostBtn onClick={onCancel}>Cancel</GhostBtn>
                 : step > 0 ? <button type="button" onClick={back} className="px-2 py-2 text-[15px] font-semibold text-muted hover:text-fg">Previous step</button>
