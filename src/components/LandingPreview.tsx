@@ -5,12 +5,12 @@ import { parseMeal } from "@/lib/parse";
 import { Icon } from "./Icon";
 
 // An example day on the landing page. Numbers come from the app's own food data, worked out here in the browser.
-const TARGET = { kcal: 1900, protein: 90 };
+const TARGET = { kcal: 1900, protein: 90, carbs: 230, fat: 60 };
 const BREAKFAST = "2 moong dal chillas and chai";
 const SAMPLES = ["2 rotis and dal tadka", "masala oats and 2 boiled eggs", "1 bowl poha with peanuts"];
 const LUNCHES = ["paneer_bhurji-roti", "rajma-rice-salad", "palak_tofu-roti", "chole-roti-salad"];
 
-const totals = (text: string) => parseMeal(text).reduce((t, i) => ({ kcal: t.kcal + (i.kcal ?? 0), protein: t.protein + (i.protein ?? 0), items: t.items + 1 }), { kcal: 0, protein: 0, items: 0 });
+const totals = (text: string) => parseMeal(text).reduce((t, i) => ({ kcal: t.kcal + (i.kcal ?? 0), protein: t.protein + (i.protein ?? 0), carbs: t.carbs + (i.carbs ?? 0), fat: t.fat + (i.fat ?? 0), items: t.items + 1 }), { kcal: 0, protein: 0, carbs: 0, fat: 0, items: 0 });
 const lunchOf = (i: number) => {
   const meal = MEALS.find((m) => m.id === LUNCHES[i % LUNCHES.length]) ?? MEALS[0];
   return sizeMeal(meal, 600);
@@ -20,10 +20,15 @@ export function LandingPreview() {
   const [said, setSaid] = useState(SAMPLES[0]);
   const [lunch, setLunch] = useState(0);
   const breakfast = totals(BREAKFAST), logged = totals(said);
-  const eaten = { kcal: Math.round(breakfast.kcal + logged.kcal), protein: Math.round(breakfast.protein + logged.protein) };
+  const eaten = { kcal: Math.round(breakfast.kcal + logged.kcal), protein: Math.round(breakfast.protein + logged.protein), carbs: breakfast.carbs + logged.carbs, fat: breakfast.fat + logged.fat };
+  const share = (n: number, of: number) => Math.min(Math.round((n / of) * 100), 100);
+  const macros = [
+    { label: "Protein", pct: share(eaten.protein, TARGET.protein), bar: "bg-brand-600" },
+    { label: "Carbs", pct: share(eaten.carbs, TARGET.carbs), bar: "bg-secondary" },
+    { label: "Fat", pct: share(eaten.fat, TARGET.fat), bar: "bg-tertiary" },
+  ];
   const planned = lunchOf(lunch);
   const r = 32, c = 2 * Math.PI * r, pct = Math.min(eaten.kcal / TARGET.kcal, 1);
-  const proteinPct = Math.min(Math.round((eaten.protein / TARGET.protein) * 100), 100);
 
   return (
     <article className="flex w-full max-w-lg flex-col gap-4 rounded-3xl border border-line bg-card p-5 shadow-float sm:p-6" aria-label="Example of a day in the app">
@@ -45,12 +50,14 @@ export function LandingPreview() {
         </svg>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p><span className="font-display text-2xl font-semibold tabular-nums">{eaten.kcal.toLocaleString("en-IN")}</span> <span className="text-[13px] text-muted tabular-nums">of {TARGET.kcal.toLocaleString("en-IN")} kcal</span></p>
-          <div>
-            <div className="flex justify-between text-[13px] font-medium"><span>Protein</span><span className="text-muted tabular-nums">{eaten.protein} of {TARGET.protein} g</span></div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-brand-600" style={{ width: `${proteinPct}%`, transition: "width .24s cubic-bezier(.2,0,0,1)" }} />
+          {macros.map((m) => (
+            <div key={m.label}>
+              <div className="flex justify-between text-[13px] font-medium"><span>{m.label}</span><span className="text-muted tabular-nums">{m.pct}%</span></div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
+                <div className={`h-full rounded-full ${m.bar}`} style={{ width: `${m.pct}%`, transition: "width .24s cubic-bezier(.2,0,0,1)" }} />
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
 
