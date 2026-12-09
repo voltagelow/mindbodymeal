@@ -1,12 +1,11 @@
 "use client";
-import Link from "next/link";
 import type { PlanItem } from "@/lib/dayPlan";
 import type { Eater } from "@/lib/meals";
 import { mealAmounts, nutrientRows, type FromSupplements } from "@/lib/nutrition/analyse";
 import { addIdeas, swapIdeas, type Change } from "@/lib/nutrition/suggest";
 import type { MealSwap, MealType } from "@/lib/types";
 import { Card, GhostBtn } from "@/components/ui";
-import { GoalsSummary } from "@/components/NutrientViews";
+import { GoalsSummary, NutrientRow } from "@/components/NutrientViews";
 import { AddTo } from "@/components/AddTo";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -51,7 +50,11 @@ export function PlanNutrition({ items, who, sex, kcalLeft, locked, onSwap, onAdd
   return (
     <Card className="!p-4">
       <GoalsSummary rows={rows} caption={caption}>
-        <Link href="/app/nutrition" className="mt-2 inline-block text-sm font-medium text-brand-600">See each nutrient</Link>
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-medium text-brand-600">See each vitamin and mineral</summary>
+          <ul className="mt-2 divide-y divide-line">{rows.map((r) => <NutrientRow key={r.info.key} row={r} />)}</ul>
+          <p className="mt-2 text-xs text-muted">Estimates from USDA food values, compared with ICMR-NIN 2020 goals for Indian adults. Not medical advice.</p>
+        </details>
       </GoalsSummary>
       {(swaps.length > 0 || adds.length > 0) && (
         <div className="mt-4 border-t border-line pt-4">

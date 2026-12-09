@@ -4,17 +4,28 @@ import Link from "next/link";
 import { useState } from "react";
 import { actions } from "@/lib/store";
 import { isOwnItem, matchChecks, planEntryId, type PlanItem } from "@/lib/dayPlan";
-import type { Check, DayRecord, Entry, MealType } from "@/lib/types";
+import type { Check, DayRecord, Entry, MealType, Profile } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { MealCalories } from "@/components/MealCalories";
 import { markPlanItem } from "@/components/markPlanItem";
 import { Card } from "@/components/ui";
 import { dayKey } from "@/lib/nutrition";
+import { MealEditor } from "@/components/MealEditor";
+import type { PlanEditor } from "@/components/usePlanEditor";
 
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 const STATUS = { done: "Done", changed: "Changed", skipped: "Skipped" };
 
-export function PlanChecklist({ day, items, record, entries, onRemove }: { day: string; items: PlanItem[]; record: DayRecord; entries: Entry[]; onRemove: (id: string) => void }) {
+interface Props {
+  day: string; items: PlanItem[]; record: DayRecord; entries: Entry[]; onRemove: (id: string) => void;
+  /** Lets the person change planned meals right on their card. */
+  profile?: Profile; editor?: PlanEditor;
+}
+
+export function PlanChecklist({ day, items, record, entries, onRemove, profile, editor }: Props) {
+  // A day still to come can be planned, but nothing on it can be marked yet.
+  const ahead = day > dayKey();
+  const [editing, setEditing] = useState<string | null>(null);
   const { byItem, left } = matchChecks(items, record.checks);
   const [asking, setAsking] = useState<{ id: string; status: "changed" | "skipped" } | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -54,10 +65,10 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-2xl font-semibold">Planned for {dayKey() === day ? "today" : "this day"}</h2>
-        <span className="text-[13px] text-muted tabular-nums">{finished} of {items.length} marked</span>
+        {!ahead && <span className="text-[13px] text-muted tabular-nums">{finished} of {items.length} marked</span>}
       </div>
-      {error && <p role="alert" className="text-sm text-protein">{error}</p>}
-      <div className="grid gap-4 md:grid-cols-2">
+      {(error || editor?.error) && <p role="alert" className="text-sm text-protein">{error || editor?.error}</p>}
+      <div className="grid items-start gap-4 md:grid-cols-2">
       {items.map((item) => {
         const check = byItem[item.id]?.check;
         return (
@@ -78,7 +89,14 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
                 {!!item.supplement?.protein && proteinPowderLogged(entries) > 0 && <p className="text-xs text-muted">You logged protein powder in a meal, so we count it once.</p>}
                 {check?.note && <p className="text-sm text-muted">{check.note}</p>}
               </div>
+              {profile?.food && editor?.editable(item) && editing !== item.id && (
+                <button type="button" aria-label={`Edit ${item.when}`} onClick={() => { setEditing(item.id); editor.setError(""); }}
+                  className="min-h-11 shrink-0 rounded-full px-3 text-[13px] font-semibold text-brand-600 hover:bg-soft">Edit</button>
+              )}
             </div>
+            {profile?.food && editor?.editable(item) && editing === item.id && (
+              <MealEditor item={item} profile={profile} editor={editor} onClose={() => setEditing(null)} />
+            )}
             {check && (
               <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
                 <button type="button" aria-label={`Undo ${item.title}`} onClick={() => undo(item)} className="text-[13px] font-medium text-muted underline underline-offset-4">Undo</button>
@@ -97,12 +115,12 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
                 </div>
               </div>
             )}
-            {!check && confirming !== item.id && asking?.id !== item.id && (
+            {!check && !ahead && confirming !== item.id && asking?.id !== item.id && editing !== item.id && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <div className="flex flex-wrap gap-2">
                   {item.meal
-                    ? <Link href={`/app/log?meal=${item.meal}&day=${day}&plan=${item.id}`} className={pill}><Icon name="swap" className="h-4 w-4" />Changed</Link>
-                    : <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "changed" }); }} className={pill}>Changed</button>}
+                    ? <Link href={`/app/log?meal=${item.meal}&day=${day}&plan=${item.id}`} className={pill}>Ate something else</Link>
+                    : <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "changed" }); }} className={pill}>Did something else</button>}
                   <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "skipped" }); }} className={pill}>Skip</button>
                 </div>
                 <button type="button" aria-label={`Done: ${item.title}`} onClick={() => done(item)} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-600 px-4 text-[13px] font-semibold text-on-brand hover:bg-brand-700"><Icon name="checkCircle" className="h-4 w-4" />{item.meal ? "Mark eaten" : "Done"}</button>

@@ -8,6 +8,7 @@ import { Card, GhostBtn } from "@/components/ui";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { weekGaps } from "@/lib/gaps";
+import { EatenNutrients } from "@/components/EatenNutrients";
 
 export default function Progress() {
   const { profile, logs, water, days: dayRecords, sync } = useStore();
@@ -29,7 +30,7 @@ export default function Progress() {
   const s = streak(logs);
   const recent = days.slice().reverse().flatMap((d) => (logs[d.k] ?? []).slice().sort((a, b) => b.time - a.time).map((entry) => ({ day: d.k, entry }))).slice(0, 5);
 
-  // Vitamins and minerals from the days logged in full this week, as on the Nutrition page.
+  // Vitamins and minerals from the days logged in full this week.
   const { low: gaps, days: fullDays } = weekGaps(profile, logs, dayRecords);
   const pct = (amount: number, target: number) => (target ? Math.round((amount / target) * 100) : 0);
   const checks = [
@@ -102,6 +103,7 @@ export default function Progress() {
                 ))}
               </ul>
             )}
+            {fullDays > 0 && <a href="#nutrients" className="text-[13px] font-semibold text-brand-600">See every vitamin and mineral</a>}
           </div>
           <Link href={`/app/profile/dishes${gaps.length ? `?focus=${gaps.slice(0, 3).map((g) => g.info.key).join(",")}` : ""}`}
             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-[15px] font-semibold text-on-brand hover:bg-brand-700">
@@ -141,6 +143,8 @@ export default function Progress() {
           </Card>
         ))}
       </div>
+
+      <EatenNutrients profile={profile} logs={logs} days={dayRecords} />
 
       <PlanProgress profile={profile} records={dayRecords} dayKeys={days.map((d) => d.k)} today={dayKey()} />
       <BodyProgress records={dayRecords} dayKeys={days.map((d) => d.k)} />

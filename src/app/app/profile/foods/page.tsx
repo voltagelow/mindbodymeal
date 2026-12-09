@@ -48,7 +48,7 @@ export default function MyFoods() {
       <header className="space-y-1">
         <Link href="/app/profile" className="text-sm text-muted">‹ Profile</Link>
         <h1 className="text-2xl font-semibold">My foods</h1>
-        <p className="text-sm text-muted">Foods you eat that aren&apos;t in our list. Add them to meals in My Plan, or log them in Today.</p>
+        <p className="text-sm text-muted">Foods you eat that aren&apos;t in our list. Add them to a meal with Edit in Today, or log them.</p>
       </header>
 
       {foods.length > 0 && (

@@ -24,8 +24,6 @@ type AccountState =
 
 const NAV = [
   { href: "/app", label: "Today", icon: "today" },
-  { href: "/app/plan", label: "My Plan", icon: "plan" },
-  { href: "/app/nutrition", label: "Nutrition", icon: "nutrition" },
   { href: "/app/ask", label: "Ask", icon: "ask" },
   { href: "/app/progress", label: "Progress", icon: "progress" },
 ] as const;
