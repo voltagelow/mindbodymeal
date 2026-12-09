@@ -53,7 +53,7 @@ export function NextUp({ profile, day, items, record, entries, eaten, target }: 
         <p className="border-t border-line pt-3 text-sm">
           <span className="font-medium">Tip:</span> today&apos;s plan is {gap.status === "high" ? "high" : "low"} in {gap.info.name[0].toLowerCase() + gap.info.name.slice(1)}.
           {idea ? ` ${idea.name} (${idea.grams} g) gives ${Math.round((idea.amount / gap.target) * 100)}% of what you need.` : ""}
-          {" "}<Link href="/app/plan" className="font-medium text-brand-600">See ideas</Link>
+          {" "}<a href="#plan-ideas" className="font-medium text-brand-600">See ideas</a>
         </p>
       )}
     </Card>

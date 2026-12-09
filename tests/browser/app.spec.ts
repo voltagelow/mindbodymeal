@@ -67,61 +67,62 @@ for (const path of ["privacy", "terms"]) test(`${path} page opens`, async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("Nutrition shows estimates for the plan, with a clear warning and no crash", async ({ page }) => {
+test("Today shows the plan's vitamins and minerals, with a clear warning and no crash", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
   await page.addInitScript((s) => localStorage.setItem("mbm:v1", s), JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
-  await page.goto("/app/nutrition");
-  await expect(page.getByRole("heading", { name: "Nutrition" })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText("Estimates only");
-  await expect(page.getByRole("note")).toContainText("not a medical service");
-  await expect(page.locator("summary", { hasText: "Vitamin B12" })).toBeVisible();
+  await page.goto("/app");
   await expect(page.getByText("of 16 nutrient goals hit")).toBeVisible();
+  await page.getByText("See each vitamin and mineral").click();
+  await expect(page.locator("summary", { hasText: "Vitamin B12" })).toBeVisible();
   // A row opens to show the details.
   await page.locator("summary", { hasText: "Vitamin B12" }).click();
-  await expect(page.locator("details[open]").getByText("Goal from ICMR-NIN 2020")).toBeVisible();
-  await page.getByRole("button", { name: "Plan: today" }).click();
-  await expect(page.getByRole("button", { name: "Plan: today" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("details[open] details[open]").getByText("Goal from ICMR-NIN 2020")).toBeVisible();
+  // The old Nutrition page now opens Progress, with the estimates warning.
+  await page.goto("/app/nutrition");
+  await expect(page).toHaveURL(/\/app\/progress#nutrients$/);
+  await expect(page.getByRole("heading", { name: "Vitamins and minerals you ate" })).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("Estimates only");
+  await expect(page.getByRole("note")).toContainText("not a medical service");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test("What I ate counts a meal logged in plain words", async ({ page }) => {
+test("Progress counts the vitamins in a meal logged in plain words", async ({ page }) => {
   const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
   // Seed once, so the meal logged below survives page loads.
   await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } }, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
-  await page.goto("/app/nutrition");
-  await page.getByRole("button", { name: "What I ate" }).click();
-  await expect(page.getByText("No day in the last week")).toBeVisible();
+  await page.goto("/app/progress");
+  await expect(page.getByText("No day this week has at least half your calories logged")).toBeVisible();
   // Log a big enough day in plain words, using the offline reader.
   await page.goto("/app/log?meal=lunch");
   await page.getByLabel(/what you ate/i).fill("6 roti, 2 katori dal, 2 katori rajma, 2 glass milk, 1 slice pizza, 3 banana");
   await page.getByRole("button", { name: "Analyze" }).click();
   await page.getByRole("button", { name: "Add to lunch" }).click();
   await expect(page).toHaveURL(/\/app\?day=/);
-  await page.goto("/app/nutrition");
-  await page.getByRole("button", { name: "What I ate" }).click();
-  await expect(page.getByText("Average of 1 day you logged")).toBeVisible();
+  await page.goto("/app/progress");
+  await expect(page.getByText("Daily average of 1 day you logged in full")).toBeVisible();
   await page.getByText("How we work this out").click();
   await expect(page.getByText("No recipe for: Pizza")).toBeVisible();
-  await expect(page.locator("summary", { hasText: "Calcium" })).toBeVisible();
+  await page.locator("#nutrients").getByText("See each vitamin and mineral").click();
+  await expect(page.locator("#nutrients summary", { hasText: "Calcium" })).toBeVisible();
 });
 
-test("My Plan shows the nutrient goals it hits, and a swap idea can be applied", async ({ page }) => {
+test("Today shows the nutrient goals the plan hits, and a swap idea can be applied", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
   await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } },
     JSON.stringify(save({ profile: { ...profile, sex: "female", weightKg: 60, goal: "lose", activity: "light", diet: "vegan", food } })));
-  await page.goto("/app/plan");
+  await page.goto("/app");
   await expect(page.getByText("of 16 nutrient goals hit")).toBeVisible();
   const swap = page.getByRole("button", { name: /^Swap \w+ to / }).first();
   if (await swap.count()) {
     const name = (await swap.getAttribute("aria-label"))!;
     const [, when, title] = name.match(/^Swap (\w+) to (.+)$/)!;
     await swap.click();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("heading", { name: title }).first()).toBeVisible();
     // The swap is saved for that meal.
     expect(await page.evaluate((w) => Object.values(JSON.parse(localStorage.getItem("mbm:v1")!).days).some((d) => (d as { swaps?: Record<string, unknown> }).swaps?.[w.toLowerCase()]), when)).toBe(true);
   }
@@ -129,17 +130,18 @@ test("My Plan shows the nutrient goals it hits, and a swap idea can be applied",
   expect(errors).toEqual([]);
 });
 
-test("plan a day: add a food, change a portion, and plan tomorrow separately", async ({ page }) => {
+test("plan a day in Today: add a food, change a portion, and plan tomorrow separately", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const food = { allergies: [], avoid: [], regions: [], unavailable: [] };
   await page.addInitScript((s) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } },
     JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food } })));
-  await page.goto("/app/plan");
-  const lunch = page.locator("ol > li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  await page.goto("/app");
+  const lunch = page.locator("article").filter({ hasText: /Lunch · from my plan/ });
   const kcal = async () => Number((await lunch.getByText(/kcal ·/).last().innerText()).match(/([\d,]+) kcal/)![1].replace(",", ""));
 
   // Add a food to lunch.
+  await lunch.getByRole("button", { name: "Edit Lunch" }).click();
   const before = await kcal();
   await lunch.getByRole("button", { name: "+ Add food" }).click();
   await lunch.getByLabel("Add a food to this meal").fill("guava");
@@ -156,12 +158,16 @@ test("plan a day: add a food, change a portion, and plan tomorrow separately", a
   await lunch.getByRole("button", { name: "Swap Lunch" }).click();
   await lunch.getByRole("button", { name: /nutrient goal/ }).first().click();
   await expect(lunch.getByText("Added")).toBeVisible();
+  await lunch.getByRole("button", { name: "Done", exact: true }).click();
 
-  // Tomorrow is planned on its own.
-  await page.getByRole("button", { name: "Tomorrow" }).click();
-  await expect(page.getByText("Plan for Tomorrow")).toBeVisible();
-  await expect(page.getByText("Added")).toHaveCount(0);
-  await page.getByRole("button", { name: "Today" }).click();
+  // Tomorrow is planned on its own, with nothing to tick yet.
+  await page.getByRole("button", { name: "Next day" }).click();
+  await expect(page.getByRole("heading", { name: "Tomorrow" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Done: / })).toHaveCount(0);
+  await lunch.getByRole("button", { name: "Edit Lunch" }).click();
+  await expect(lunch.getByText("Added")).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await lunch.getByRole("button", { name: "Edit Lunch" }).click();
   await expect(lunch.getByText("Added")).toBeVisible();
 
   // Remove it again.
@@ -171,16 +177,22 @@ test("plan a day: add a food, change a portion, and plan tomorrow separately", a
   expect(errors).toEqual([]);
 });
 
+test("old My Plan links open Today on the same day", async ({ page }) => {
+  await page.goto("/app/plan");
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("navigation").first().getByRole("link", { name: "My Plan" })).toHaveCount(0);
+});
+
 const seed = (s: string) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("mbm:v1", s); } };
 const anyFood = { allergies: [], avoid: [], regions: [], unavailable: [] };
 
-test("change the goal right on My Plan", async ({ page }) => {
+test("change the goal right on Today", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(seed, JSON.stringify(save({ profile: { ...profile, diet: "vegetarian", food: anyFood } })));
-  await page.goto("/app/plan");
+  await page.goto("/app");
   await expect(page.getByText("Goal: Build muscle")).toBeVisible();
-  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Change goal" }).click();
   await page.getByRole("button", { name: "Maintain" }).click();
   await page.getByLabel("Calories (kcal)").fill("2400");
   await expect(page.getByRole("status").filter({ hasText: "Your plan will aim for" })).toContainText("2,400 kcal");
@@ -206,12 +218,13 @@ test("make your own food and add it to a meal", async ({ page }) => {
   await page.getByRole("button", { name: "Save food" }).click();
   await expect(page.getByText("Mom's dal")).toBeVisible();
 
-  await page.goto("/app/plan");
-  const lunch = page.locator("ol > li", { has: page.getByText("Lunch", { exact: true }) }).first();
+  await page.goto("/app");
+  const lunch = page.locator("article").filter({ hasText: /Lunch · from my plan/ });
+  await lunch.getByRole("button", { name: "Edit Lunch" }).click();
   await lunch.getByRole("button", { name: "+ Add food" }).click();
   await lunch.getByLabel("Add a food to this meal").fill("mom");
   await lunch.getByRole("button", { name: /Mom's dal/ }).click();
-  await expect(lunch.getByText("Mom's dal")).toBeVisible();
+  await expect(lunch.getByText("Mom's dal").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -233,10 +246,10 @@ test("vitamins from supplements count, and too much is flagged", async ({ page }
   await page.getByRole("button", { name: "Save" }).click();
   await page.waitForURL(/\/app$/);
 
-  await page.goto("/app/nutrition");
-  await page.getByRole("button", { name: "Plan: today" }).click();
+  // Today's plan check shows the warning.
   await expect(page.getByText("Above the safe upper limit for vitamin D. Talk to your doctor before taking more.")).toBeVisible();
-  await page.locator("summary", { hasText: "Vitamin D" }).click();
+  await page.locator("#plan-ideas").getByText("See each vitamin and mineral").click();
+  await page.locator("#plan-ideas summary", { hasText: "Vitamin D" }).click();
   await expect(page.locator("details[open]").getByText(/From supplements: 125 µg/)).toBeVisible();
   await expect(page.locator("details[open]").getByRole("alert")).toContainText("Talk to your doctor");
   expect(errors).toEqual([]);

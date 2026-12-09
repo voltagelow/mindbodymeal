@@ -251,7 +251,7 @@ export function Onboarding({ initialProfile, isEditing = false, allowDemoSkip = 
               <button type="button" onClick={() => up({ targetInputs: { kcal: "", protein: "", carbs: "", fat: "" } })}
                 className="mt-3 text-sm font-medium text-brand-600 hover:text-brand-700">Use suggested targets</button>
             )}
-            <p className="mt-3 text-xs text-muted">Worked out from your details with the Mifflin-St Jeor equation. A starting point, not medical advice. You can change them any time in My Plan.</p>
+            <p className="mt-3 text-xs text-muted">Worked out from your details with the Mifflin-St Jeor equation. A starting point, not medical advice. You can change them any time in Today.</p>
             {profile && targetWarnings(profile).map((w) => <p key={w} role="alert" className="mt-3 rounded-xl border border-protein p-3 text-sm">{w}</p>)}
             {!validTargets && <p role="alert" className="mt-2 text-sm text-red-700">Check targets: calories 1,000–5,000; protein 0–400 g; carbs 0–800 g; fat 0–300 g.</p>}
           </section>

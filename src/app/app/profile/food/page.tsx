@@ -45,7 +45,7 @@ export default function FoodPage() {
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);
-      router.push("/app/plan");
+      router.push("/app");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); setBusy(false); }
   }
 

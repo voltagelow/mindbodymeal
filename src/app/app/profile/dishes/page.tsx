@@ -56,7 +56,7 @@ function Dishes() {
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);
-      router.push("/app/plan");
+      router.push("/app");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); setBusy(false); }
   }
 
@@ -92,7 +92,7 @@ function Dishes() {
 
       {error && <p role="alert" className="text-sm text-protein">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <Link href="/app/plan" className="text-[15px] font-semibold text-muted hover:text-fg">Cancel</Link>
+        <Link href="/app/profile" className="text-[15px] font-semibold text-muted hover:text-fg">Cancel</Link>
         <Btn disabled={!changed || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save and update my plan"}</Btn>
       </div>
 

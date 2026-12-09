@@ -49,7 +49,7 @@ export function GoalBar({ profile }: { profile: Profile }) {
           <span className="font-semibold">Goal: {GOALS[profile.goal]}</span>
           <span className="text-muted"> · {t.kcal.toLocaleString()} kcal · {t.protein} g protein{profile.targetOverrides && " (your own numbers)"}</span>
         </p>
-        <GhostBtn className="shrink-0" onClick={() => setOpen(true)}>Change</GhostBtn>
+        <GhostBtn className="shrink-0" aria-label="Change goal" onClick={() => setOpen(true)}>Change</GhostBtn>
       </div>
     );
   }
