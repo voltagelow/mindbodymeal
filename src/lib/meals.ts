@@ -79,6 +79,13 @@ export const DISHES: Record<string, Dish> = {
   palak_paneer: D("Palak paneer", "katori", 0.5, 3, "paneer:60 spinach:100 tomato:20 oil:5 garlic:2 onion:15", "palak_tofu paneer_bhurji"), palak_tofu: D("Palak tofu", "katori", 0.5, 3, "tofu:90 spinach:100 tomato:20 oil:5 garlic:2 onion:15", "palak_paneer soya_curry"),
   paneer_bhurji: D("Paneer bhurji", "katori", 0.5, 3, "paneer:80 onion:25 tomato:30 capsicum:20 oil:5", "tofu_bhurji egg_bhurji jain_paneer"), jain_paneer: D("Paneer capsicum", "katori", 0.5, 3, "paneer:80 capsicum:50 tomato:40 oil:5", "tofu_capsicum"), tofu_capsicum: D("Tofu capsicum", "katori", 0.5, 3, "tofu:110 capsicum:50 tomato:40 oil:6", "jain_paneer"),
   tofu_bhurji: D("Tofu bhurji", "katori", 0.5, 3, "tofu:110 onion:25 tomato:30 capsicum:20 oil:6", "paneer_bhurji egg_bhurji"), egg_bhurji: D("Egg bhurji", "katori", 0.5, 2, "egg:100 onion:30 tomato:25 oil:5", "paneer_bhurji tofu_bhurji"),
+  // Protein-rich dishes with no onion, garlic, ginger or root vegetables, so Jain eaters get them too.
+  paneer_tikka: D("Paneer tikka", "katori", 0.5, 2, "paneer:100 capsicum:40 curd:20 tomato:20 oil:4", "jain_paneer paneer_bhurji"),
+  soya_capsicum: D("Soya chunks with capsicum", "katori", 0.5, 3, "soya:35 capsicum:50 tomato:40 oil:5", "soya_curry paneer_tikka"),
+  jain_rajma: D("Rajma with tomato", "katori", 0.5, 3, "rajma:40 tomato:50 oil:5 chilli:2", "rajma chole"),
+  chana_dal_tadka: D("Chana dal", "katori", 0.5, 3, "chana_dal:35 tomato:25 oil:4 chilli:1", "plain_dal dal"),
+  paneer_chilla: D("Besan chilla with paneer", "piece", 1, 4, "besan:30 paneer:25 tomato:10 oil:3", "plain_chilla moong_plain_chilla"),
+  moong_plain_chilla: D("Plain moong chilla", "piece", 1, 4, "moong:35 chilli:1 oil:3", "plain_chilla paneer_chilla"),
   soya_curry: D("Soya chunks curry", "katori", 0.5, 3, "soya:30 onion:30 tomato:40 oil:6 garlic:2 ginger:2", "paneer_bhurji chole"),
   mix_veg: D("Mixed veg sabzi", "katori", 0.5, 2, "potato:35 carrot:30 beans:30 peas:25 gobi:30 onion:15 tomato:20 oil:6", "aloo_gobi bhindi cabbage beans_poriyal"),
   aloo_gobi: D("Aloo gobi", "katori", 0.5, 2, "potato:60 gobi:80 oil:6 onion:20", "bhindi cabbage beans_poriyal lauki"), bhindi: D("Bhindi sabzi", "katori", 0.5, 2, "bhindi:110 oil:6 onion:20", "cabbage aloo_gobi lauki"), cabbage: D("Cabbage and peas", "katori", 0.5, 2, "cabbage:100 peas:30 oil:5", "lauki beans_poriyal"),
@@ -136,6 +143,9 @@ export const MEALS: Meal[] = [
   M(B, "W", "poha:1 guava:1"), M(B, "S", "upma:1 papaya:1"), M(B, "S", "idli:3 sambar:1 coconut_chutney:1"), M(B, "S", "dosa:2 sambar:1 tomato_chutney:1"), M(B, "S", "pesarattu:2 tomato_chutney:1"), M(B, "S", "uttapam:2 coconut_chutney:1"),
   M(B, "N", "besan_chilla:2 curd:1"), M(B, "N", "moong_chilla:2 tomato_chutney:1"), M(B, "X", "plain_chilla:2 papaya:1"), M(B, "N", "aloo_paratha:1 curd:1"), M(B, "W", "methi_thepla:3 curd:1"), M(B, "N", "paratha:1 paneer_bhurji:1"),
   M(B, "X", "moong_chilla:2 curd:1"), M(B, "X", "plain_chilla:2 curd:1"),
+  M(B, "X", "paneer_chilla:2 curd:1"), M(B, "X", "moong_plain_chilla:2 curd:1"), M(B, "X", "paneer_chilla:2 papaya:1"),
+  M(LD, "X", "jain_rajma:1 rice:2 salad:1"), M(LD, "X", "soya_capsicum:1 roti:3 plain_dal:1"), M(LD, "X", "paneer_tikka:1 roti:3 chana_dal_tadka:1"),
+  M(LD, "X", "chana_dal_tadka:1 jowar_roti:3 jain_paneer:1"), M(LD, "X", "soya_capsicum:1 rice:2 salad:1"), M(S, "X", "paneer_tikka:1"),
   M(B, "X", "jain_poha:1 banana:1"), M(B, "X", "daliya_veg:2 apple:1"), M(B, "X", "oats_milk:1 almonds:6"), M(B, "X", "oats_soy:1"), M(B, "S", "ragi_porridge:1 banana:1"), M(B, "W", "sabudana:1 guava:1"), M(B, "X", "omelette:1 toast:2"), M(B, "N", "egg_bhurji:1 roti:2"),
   M(LD, "N", "roti:3 dal:1 bhindi:1 salad:1"), M(LD, "N", "roti:3 masoor_dal:1 aloo_gobi:1"), M(LD, "N", "rajma:1 rice:2 salad:1"), M(LD, "N", "chole:1 roti:3 salad:1"), M(LD, "N", "palak_paneer:1 roti:3"), M(LD, "N", "palak_tofu:1 roti:3"), M(LD, "N", "kadhi:1 rice:2 cabbage:1"), M(LD, "N", "lobia:1 rice:2 salad:1"),
   M(LD, "N", "soya_curry:1 roti:3 salad:1"), M(LD, "N", "paneer_bhurji:1 roti:3"), M([...B, ...LD], "N", "tofu_bhurji:1 roti:3"), M(LD, "N", "mushroom:1 roti:3 moong_dal:1"), M(LD, "N", "chana_dal:1 roti:3 methi_aloo:1"), M(LD, "X", "plain_dal:1 rice:2 lauki:1"), M(LD, "X", "jain_paneer:1 roti:3 salad:1"), M(LD, "X", "kala_chana:1 rice:2 salad:1"),
@@ -320,12 +330,35 @@ export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: num
     if (liked.length >= 3) pool = liked;
   }
   if (!pool.length) return null;
-  if (!goalProtein) return sizeMeal(pool[seed % pool.length], goalKcal);
+  if (!goalProtein) { const list = byTaste(pool, who); return sizeMeal(list[seed % list.length], goalKcal); }
   // Keep the meals that fit the calorie and protein goals best, and still vary the day.
-  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein))
-    .sort((x, y) => fitGap(x.kcal, x.protein, goalKcal, goalProtein) - fitGap(y.kcal, y.protein, goalKcal, goalProtein));
+  const gap = (x: PlannedMeal) => fitGap(x.kcal, x.protein, goalKcal, goalProtein);
+  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein)).sort((x, y) => gap(x) - gap(y));
   const top = sized.slice(0, Math.max(3, Math.ceil(sized.length / 2)));
-  return top[seed % top.length];
+  // A liked meal that fits nearly as well still gets a place.
+  const cutoff = gap(top[top.length - 1]) + 0.1;
+  const liked = new Set(who.food.liked ?? []);
+  for (const x of sized.slice(top.length)) if (liked.has(x.id) && gap(x) <= cutoff) top.push(x);
+  const list = byTaste(top, who);
+  return list[seed % list.length];
+}
+
+/** Dishes that go with almost anything, so liking a meal with roti says nothing about roti. */
+const STAPLES = new Set(["roti", "rice", "salad", "jowar_roti", "curd", "toast"]);
+
+/**
+ * Repeats meals by how much the person likes them, so rotating by seed lands on them more often:
+ * a liked meal 3 times, one sharing a main dish with a liked meal 2 times, others once.
+ * Skipped meals are left out while at least 3 others remain. With no swipes, the list is unchanged.
+ */
+export function byTaste<T extends { id: string }>(meals: T[], who: Eater): T[] {
+  const liked = new Set(who.food.liked ?? []), skipped = new Set(who.food.skipped ?? []);
+  if (!liked.size && !skipped.size) return meals;
+  const mains = (id: string) => id.split("-").filter((d) => !STAPLES.has(d));
+  const likedMains = new Set([...liked].flatMap(mains));
+  const kept = meals.filter((m) => !skipped.has(m.id));
+  const base = kept.length >= 3 ? kept : meals;
+  return base.flatMap((m) => Array(liked.has(m.id) ? 3 : mains(m.id).some((d) => likedMains.has(d)) ? 2 : 1).fill(m));
 }
 
 export function similarMeals(type: MealType, who: Eater, goalKcal: number, current: PlannedMeal, goalProtein?: number): PlannedMeal[] {

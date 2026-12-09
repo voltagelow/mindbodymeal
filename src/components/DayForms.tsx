@@ -65,7 +65,7 @@ export function BodyForm({ day }: { day: string }) {
         <fieldset>
           <legend className="text-sm">How did you feel?</legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {MOODS.map((m, i) => <button key={m} type="button" aria-pressed={mood === i + 1} onClick={() => setMood(mood === i + 1 ? null : i + 1)} className={`rounded-full border px-3 py-1.5 text-sm ${mood === i + 1 ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`}>{m}</button>)}
+            {MOODS.map((m, i) => <button key={m} type="button" aria-pressed={mood === i + 1} onClick={() => setMood(mood === i + 1 ? null : i + 1)} className={`rounded-full border px-3 py-1.5 text-sm ${mood === i + 1 ? "border-brand-500 bg-brand-50" : "border-line"}`}>{m}</button>)}
           </div>
         </fieldset>
         <div className="grid grid-cols-2 gap-3">

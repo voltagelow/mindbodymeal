@@ -17,7 +17,7 @@ export function DeveloperInfo() {
             <h3 className="font-semibold">{l.title}</h3>
             <p className="mt-2 flex-1 text-sm text-muted">{l.body}</p>
             <a href={l.href} target="_blank" rel="noopener noreferrer"
-              className="mt-4 inline-block self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+              className="mt-4 inline-block self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-700">
               {l.cta} <span className="sr-only">(opens in a new tab)</span>
             </a>
           </div>

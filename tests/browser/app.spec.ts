@@ -23,7 +23,7 @@ test("Ask answers without crashing, and fits a phone", async ({ page }) => {
 
 test("500 ml of milk is about 250 kcal", async ({ page }) => {
   await page.goto("/app/log?meal=snack");
-  await page.getByPlaceholder("…or type it").fill("500 ml milk");
+  await page.getByLabel(/what you ate/i).fill("500 ml milk");
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("Total 250 kcal")).toBeVisible();
 });
@@ -96,7 +96,7 @@ test("What I ate counts a meal logged in plain words", async ({ page }) => {
   await expect(page.getByText("No day in the last week")).toBeVisible();
   // Log a big enough day in plain words, using the offline reader.
   await page.goto("/app/log?meal=lunch");
-  await page.getByPlaceholder("…or type it").fill("6 roti, 2 katori dal, 2 katori rajma, 2 glass milk, 1 slice pizza, 3 banana");
+  await page.getByLabel(/what you ate/i).fill("6 roti, 2 katori dal, 2 katori rajma, 2 glass milk, 1 slice pizza, 3 banana");
   await page.getByRole("button", { name: "Analyze" }).click();
   await page.getByRole("button", { name: "Add to lunch" }).click();
   await expect(page).toHaveURL(/\/app\?day=/);
@@ -252,9 +252,10 @@ test("a weekly supplement is saved with its day", async ({ page }) => {
   await page.getByLabel("How often").selectOption({ label: "Once a week" });
   await page.getByLabel("On", { exact: true }).selectOption({ label: "Sunday" });
   await expect(page.getByText("Today shows it only on that day.")).toBeVisible();
-  // Saving goes back to Today.
+  // Saving goes back to Today, which says the plan was updated because the schedule changed.
   await page.getByRole("button", { name: "Save" }).click();
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/\/app\?changed=supplements$/);
+  await expect(page.getByText(/We updated today's meals/)).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile.supplements[0]);
   expect([saved.every, saved.on]).toEqual(["week", 0]);
   await page.goto("/app/profile/supplements");
@@ -267,26 +268,39 @@ test("a new user gets a meal plan in 4 steps", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.removeItem("mbm:v1"); } });
   await page.goto("/app");
+  // 1. Diet and allergies.
+  await expect(page.getByText("Step 1 of 4 · Dietary preferences")).toBeVisible();
+  await page.getByRole("radio", { name: /Everything/ }).click();
+  await page.getByRole("button", { name: "No allergies" }).click();
+  await page.getByRole("button", { name: "Next: Your goal" }).click();
+  // 2. Name and goal.
   await page.getByPlaceholder("Your first name").fill("Arjun");
-  await page.getByRole("button", { name: /Build muscle/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Build muscle/ }).click();
+  await page.getByRole("button", { name: "Next: Dishes you like" }).click();
+  // 3. Swipe: love the first card with the button and skip the next with the arrow key.
+  await expect(page.getByText("1 of 8")).toBeVisible();
+  const first = (await page.getByRole("heading", { level: 2 }).first().textContent())!;
+  await page.getByRole("button", { name: `Love ${first}` }).click();
+  await expect(page.getByText("Favourites picked: 1")).toBeVisible();
+  await page.getByLabel(/Meal cards/).press("ArrowLeft");
+  await expect(page.getByText("3 of 8")).toBeVisible();
+  await page.getByRole("button", { name: "Next: Body & activity" }).click();
+  // 4. Body and activity, with the targets shown before the plan.
   await page.getByRole("button", { name: "Male", exact: true }).click();
   await page.locator("#onboarding-age").fill("28");
   await page.locator("#onboarding-height").fill("178");
   await page.locator("#onboarding-weight").fill("75");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: /Very active/ }).click();
-  await page.getByRole("button", { name: "Everything" }).click();
-  await page.getByRole("button", { name: "No allergies" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Very active/ }).click();
   await expect(page.getByText("kcal a day")).toBeVisible();
-  await page.getByRole("button", { name: "Make my plan" }).click();
+  await page.getByRole("button", { name: "See my meal plan" }).click();
   // Straight to a plan: no second food screen.
   await expect(page.getByText("Tell us what you eat")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "I ate this" })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("mbm:v1")!).profile);
   expect(saved.food.allergies).toEqual([]);
   expect(saved.diet).toBe("omnivore");
+  expect(saved.food.liked).toHaveLength(1);
+  expect(saved.food.skipped).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 

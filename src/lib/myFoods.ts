@@ -19,6 +19,11 @@ export function newMyFoodId(taken: string[], random = Math.random): string {
   }
 }
 
+/** The same foods, in a shape the cloud database can store: it doesn't allow a list inside a list. */
+export function myFoodsForCloud(foods: MyFood[]) {
+  return foods.map(({ parts, ...f }) => (parts ? { ...f, parts: parts.map(([id, g]) => ({ id, g })) } : f));
+}
+
 /**
  * Checks a saved food. A recipe's ingredient ids are only checked for shape here;
  * ones we no longer have are skipped when the food is used.
@@ -30,8 +35,10 @@ export function parseMyFood(v: unknown): MyFood | null {
   const out: MyFood = { id: v.id, name: v.name.trim(), unit: v.unit };
   if (v.parts !== undefined) {
     if (!Array.isArray(v.parts) || v.parts.length < 1 || v.parts.length > MAX_PARTS) return null;
-    if (!v.parts.every((p) => Array.isArray(p) && p.length === 2 && typeof p[0] === "string" && /^[a-z_]{1,30}$/.test(p[0]) && inRange(p[1], 0.1, 2000))) return null;
-    out.parts = (v.parts as [string, number][]).map(([id, g]) => [id, g]);
+    // In the app a part is [id, grams]. The cloud can't store a list inside a list, so there it's { id, g }.
+    const parts = v.parts.map((p): unknown[] => (Array.isArray(p) ? p : isRecord(p) ? [p.id, p.g] : []));
+    if (!parts.every((p) => p.length === 2 && typeof p[0] === "string" && /^[a-z_]{1,30}$/.test(p[0]) && inRange(p[1], 0.1, 2000))) return null;
+    out.parts = parts.map(([id, g]) => [id as string, g as number]);
   }
   if (v.label !== undefined) {
     if (!isRecord(v.label) || !(Object.keys(LABEL) as (keyof Macros)[]).every((k) => inRange((v.label as Record<string, unknown>)[k], 0, LABEL[k]))) return null;

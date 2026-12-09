@@ -111,7 +111,9 @@ export function SupplementSetup() {
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);
-      router.replace("/app");
+      // Meals are sized around what supplements give, so say so when that changed.
+      const fills = (xs: Supplement[] = []) => JSON.stringify(xs.filter((x) => !x.paused).map((x) => [servingNutrition(x), timesOf(x).length, x.every ?? "", x.on ?? ""]));
+      router.replace(fills(currentProfile.supplements) !== fills(next.supplements) ? "/app?changed=supplements" : "/app");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your supplements.");
     } finally { setSaving(false); }
@@ -157,7 +159,7 @@ export function SupplementSetup() {
         if (!members.length) return null;
         return (
       <section key={g.id} aria-label={g.label} className="mt-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="text-brand-600 dark:text-brand-400"><Icon name={g.icon} /></span>{g.label}<span className="font-normal text-muted">{members.length}</span></h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="text-brand-600"><Icon name={g.icon} /></span>{g.label}<span className="font-normal text-muted">{members.length}</span></h2>
       {members.map((i) => {
         const s = list[i];
         const isOpen = open?.index === i;
@@ -170,7 +172,7 @@ export function SupplementSetup() {
           <Card className={`mt-3 !p-0 ${s.paused ? "opacity-60" : ""}`}>
             <button type="button" aria-expanded={isOpen} aria-controls={`supplement-${i}-details`} aria-label={`${isOpen ? "Close" : "Open"} ${s.name || "new supplement"}`} onClick={() => setOpen(isOpen ? null : { index: i, group: g.id })}
               className="flex w-full items-center gap-3 p-4 text-left">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-400"><Icon name="supplement" /></span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="supplement" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name || "New supplement"}</span>
                 <span className="block text-xs text-muted">{[s.paused && "Paused", howOften(s), times.map((t) => SUPPLEMENT_TIMING_LABELS[t]).join(", "), doseText(s)].filter(Boolean).join(" · ")}</span>

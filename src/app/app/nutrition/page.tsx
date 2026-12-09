@@ -73,7 +73,7 @@ export default function Nutrition() {
       <div role="group" aria-label="What to check" className="flex flex-wrap gap-2">
         {VIEWS.map(([v, label]) => (
           <button key={v} onClick={() => setView(v)} aria-pressed={view === v}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${view === v ? "border-brand-500 bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-line text-muted"}`}>
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${view === v ? "border-brand-500 bg-brand-100 text-brand-700" : "border-line text-muted"}`}>
             {label}
           </button>
         ))}

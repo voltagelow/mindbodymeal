@@ -1,7 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import type { Profile } from "./types";
 import { getFirebaseFirestore, isFirebaseConfigured } from "./firebase";
-import { parseProfile } from "./profileData";
+import { parseProfile, profileForCloud } from "./profileData";
 
 function firestore() {
   if (!isFirebaseConfigured) throw new Error("Firebase is not configured.");
@@ -25,7 +25,7 @@ export async function saveAccountProfile(uid: string, profile: Profile): Promise
   const validated = parseProfile(profile);
   if (!validated) throw new Error("The profile contains invalid information.");
   await setDoc(doc(firestore(), "users", uid), {
-    profile: validated,
+    profile: profileForCloud(validated),
     updatedAt: serverTimestamp(),
   });
 }

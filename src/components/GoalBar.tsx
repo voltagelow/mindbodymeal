@@ -62,7 +62,7 @@ export function GoalBar({ profile }: { profile: Profile }) {
         <div className="mt-2 flex flex-wrap gap-2">
           {(Object.keys(GOALS) as Goal[]).map((g) => (
             <button key={g} type="button" aria-pressed={goal === g} onClick={() => setGoal(g)}
-              className={`rounded-full border px-4 py-1.5 text-sm font-medium ${goal === g ? "border-brand-500 bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-line text-muted"}`}>{GOALS[g]}</button>
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium ${goal === g ? "border-brand-500 bg-brand-100 text-brand-700" : "border-line text-muted"}`}>{GOALS[g]}</button>
           ))}
         </div>
       </fieldset>
