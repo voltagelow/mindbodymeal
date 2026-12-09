@@ -72,6 +72,12 @@ export default function ProfilePage() {
         <div><h2 className="font-semibold">Food and allergies</h2><p className="text-sm text-muted">{profile.food ? "Used to choose your meals." : "Not answered yet."}</p></div>
         <Link href="/app/profile/food" className="text-sm font-medium text-brand-600">{profile.food ? "Edit" : "Answer"}</Link>
       </Card>
+      {profile.food && (
+        <Card className="flex items-center justify-between gap-3">
+          <div><h2 className="font-semibold">Dish preferences</h2><p className="text-sm text-muted">{profile.food.liked?.length ? `${profile.food.liked.length} favourites. They come up more often in your plan.` : "Swipe meals you like, so they come up more often."}</p></div>
+          <Link href="/app/profile/dishes" className="text-sm font-medium text-brand-600">Swipe</Link>
+        </Card>
+      )}
       <Card className="flex items-center justify-between gap-3">
         <div><h2 className="font-semibold">My foods</h2><p className="text-sm text-muted">{profile.myFoods?.length ? `${profile.myFoods.length} saved. Use them in My Plan and Today.` : "Add foods you eat that aren't in our list."}</p></div>
         <Link href="/app/profile/foods" className="text-sm font-medium text-brand-600">{profile.myFoods?.length ? "Edit" : "Add"}</Link>

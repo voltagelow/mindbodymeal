@@ -106,18 +106,20 @@ export function addIdeas(meals: PlannedMeal[], who: Eater, sex: "male" | "female
  * Makes a day's plan better at vitamins and minerals. Each meal the person hasn't chosen themselves may be
  * replaced by one that fills more gaps, but only if it has at least as much protein and about the same calories.
  * The day's seed picks which third of the meal list is tried, so days stay varied.
+ * Meals the person liked on the swipe deck stay, and meals they skipped aren't brought in.
  */
 export function improvePlan(meals: PlanMeal[], who: Eater, sex: "male" | "female", seed: number, supp?: FromSupplements): PlannedMeal[] {
   const current = meals.map((m) => m.planned);
+  const liked = new Set(who.food.liked ?? []), skipped = new Set(who.food.skipped ?? []);
   for (let pass = 0; pass < 2; pass++) {
     let changed = false;
     for (let i = 0; i < meals.length; i++) {
       const m = meals[i];
-      if (m.locked) continue;
+      if (m.locked || liked.has(current[i].id)) continue;
       const before = nutrientRows(mealAmounts(current), sex, supp);
       if (!gapsOf(before).length) return current;
       const others = current.filter((_, k) => k !== i);
-      const options = allowedMeals(m.type, who).filter((x, k) => (k + seed + i) % 3 === 0 && x.id !== current[i].id && !others.some((o) => o.id === x.id)
+      const options = allowedMeals(m.type, who).filter((x, k) => (k + seed + i) % 3 === 0 && x.id !== current[i].id && !skipped.has(x.id) && !others.some((o) => o.id === x.id)
         && (!m.keep || m.keep(x.dishes.map(([d]) => d))));
       let best: { to: PlannedMeal; gain: number } | null = null;
       for (const option of options) {

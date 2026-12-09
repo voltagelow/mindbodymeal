@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { MealCalories } from "@/components/MealCalories";
 import { markPlanItem } from "@/components/markPlanItem";
 import { Card } from "@/components/ui";
+import { dayKey } from "@/lib/nutrition";
 
 const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 const STATUS = { done: "Done", changed: "Changed", skipped: "Skipped" };
@@ -47,75 +48,81 @@ export function PlanChecklist({ day, items, record, entries, onRemove }: { day: 
   }
 
   const finished = Object.keys(byItem).length;
-  const pill = "min-h-11 rounded-full border border-line px-4 text-sm hover:border-brand-400";
+  const pill = "inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-card px-4 text-[13px] font-semibold hover:bg-soft";
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Checklist</h2>
-        <span className="text-sm text-muted">{finished} of {items.length} marked</span>
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-2xl font-semibold">Planned for {dayKey() === day ? "today" : "this day"}</h2>
+        <span className="text-[13px] text-muted tabular-nums">{finished} of {items.length} marked</span>
       </div>
       {error && <p role="alert" className="text-sm text-protein">{error}</p>}
+      <div className="grid gap-4 md:grid-cols-2">
       {items.map((item) => {
         const check = byItem[item.id]?.check;
         return (
-          <Card key={item.id} className="!p-4">
+          <article key={item.id} className={`flex h-full flex-col justify-between gap-4 rounded-3xl p-5 ${check?.status === "done" ? "border-2 border-brand-600 bg-soft" : "border border-line bg-card"}`}>
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-400"><Icon name={item.kind} /></span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><Icon name={item.kind} /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted">{item.when}{isOwnItem(item.id) ? " · added by you" : " · from my plan"}</p>
-                {!(check && item.meal && entries.some((e) => e.meal === item.meal)) && <h3 className="font-medium">
+                <p className={`text-[13px] font-medium uppercase tracking-wide ${check?.status === "done" ? "text-brand-600" : "text-muted"}`}>{item.when}<span className="normal-case tracking-normal">{isOwnItem(item.id) ? " · added by you" : " · from my plan"}</span></p>
+                {!(check && item.meal && entries.some((e) => e.meal === item.meal)) && <h3 className="font-display text-xl font-semibold">
                   {item.supplement
                     ? <Link href={`/app/profile/supplements#supplement-${item.supplement.index}`} className="underline decoration-line underline-offset-4 hover:text-brand-600">{check?.title ?? item.title}</Link>
                     : check?.title ?? item.title}
                 </h3>}
                 {!check && item.detail && <p className="text-sm text-muted">{item.detail}</p>}
-                {!check && item.kcal && <p className="text-xs text-muted">≈ {item.kcal} kcal planned</p>}
+                {!check && item.kcal && <p className="text-[15px] text-muted tabular-nums">≈ {item.kcal} kcal{item.protein ? ` · ${Math.round(item.protein)} g protein` : ""}</p>}
                 {item.meal && <MealCalories entries={entries} meal={item.meal} day={day} onRemove={onRemove} />}
                 {item.supplement?.protein !== undefined && <p className="text-xs text-muted">{[item.supplement.protein ? `${item.supplement.protein} g protein` : "", item.supplement.kcal ? `${item.supplement.kcal} kcal` : ""].filter(Boolean).join(" · ")}</p>}
                 {!!item.supplement?.protein && proteinPowderLogged(entries) > 0 && <p className="text-xs text-muted">You logged protein powder in a meal, so we count it once.</p>}
                 {check?.note && <p className="text-sm text-muted">{check.note}</p>}
               </div>
-              {check && (
-                <div className="shrink-0 text-right text-sm">
-                  <span className={check.status === "skipped" ? "text-muted" : "font-medium text-brand-600"}>{check.status === "done" ? "✓ " : ""}{STATUS[check.status]}</span>
-                  <button type="button" aria-label={`Undo ${item.title}`} onClick={() => undo(item)} className="block w-full text-right text-xs text-muted underline">Undo</button>
-                </div>
-              )}
             </div>
+            {check && (
+              <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                <button type="button" aria-label={`Undo ${item.title}`} onClick={() => undo(item)} className="text-[13px] font-medium text-muted underline underline-offset-4">Undo</button>
+                <span className={`inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-[13px] font-semibold ${check.status === "done" ? "bg-brand-600 text-on-brand" : "bg-soft text-muted"}`}>
+                  {check.status === "done" && <Icon name="check" className="h-4 w-4" />}{check.status === "done" ? "Logged" : STATUS[check.status]}
+                </span>
+              </div>
+            )}
             {!check && confirming === item.id && (
-              <div role="alert" className="mt-3 rounded-xl bg-bg p-3 text-sm">
+              <div role="alert" className="rounded-xl bg-soft p-3 text-sm">
                 <p>You already added food for this meal. Add the planned meal to it, or replace what you added?</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => mark(item, "done")} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm text-white">Add to it</button>
+                  <button type="button" onClick={() => mark(item, "done")} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm text-on-brand">Add to it</button>
                   <button type="button" onClick={() => replace(item)} className={pill}>Replace it</button>
                   <button type="button" onClick={() => setConfirming(null)} className={pill}>Cancel</button>
                 </div>
               </div>
             )}
             {!check && confirming !== item.id && asking?.id !== item.id && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" aria-label={`Done: ${item.title}`} onClick={() => done(item)} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm text-white hover:bg-brand-700">Done</button>
-                {item.meal
-                  ? <Link href={`/app/log?meal=${item.meal}&day=${day}&plan=${item.id}`} className={pill}>Changed</Link>
-                  : <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "changed" }); }} className={pill}>Changed</button>}
-                <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "skipped" }); }} className={pill}>Skip</button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <div className="flex flex-wrap gap-2">
+                  {item.meal
+                    ? <Link href={`/app/log?meal=${item.meal}&day=${day}&plan=${item.id}`} className={pill}><Icon name="swap" className="h-4 w-4" />Changed</Link>
+                    : <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "changed" }); }} className={pill}>Changed</button>}
+                  <button type="button" onClick={() => { setNote(""); setAsking({ id: item.id, status: "skipped" }); }} className={pill}>Skip</button>
+                </div>
+                <button type="button" aria-label={`Done: ${item.title}`} onClick={() => done(item)} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-600 px-4 text-[13px] font-semibold text-on-brand hover:bg-brand-700"><Icon name="checkCircle" className="h-4 w-4" />{item.meal ? "Mark eaten" : "Done"}</button>
               </div>
             )}
             {!check && asking?.id === item.id && (
-              <form className="mt-3" onSubmit={(e) => { e.preventDefault(); mark(item, asking.status, note); }}>
+              <form onSubmit={(e) => { e.preventDefault(); mark(item, asking.status, note); }}>
                 <label className="text-xs text-muted">{asking.status === "changed" ? "What did you do instead?" : "Why? (optional)"}
                   <input autoFocus maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg" />
                 </label>
                 <div className="mt-2 flex gap-2">
-                  <button disabled={asking.status === "changed" && !note.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white disabled:opacity-50">Save</button>
+                  <button disabled={asking.status === "changed" && !note.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-on-brand disabled:opacity-50">Save</button>
                   <button type="button" onClick={() => setAsking(null)} className={pill}>Cancel</button>
                 </div>
               </form>
             )}
-          </Card>
+          </article>
         );
       })}
+      </div>
       {MEALS.filter((m) => entries.some((e) => e.meal === m) && !items.some((i) => i.meal === m)).map((m) => (
         <Card key={m} className="!p-4">
           <p className="text-xs capitalize text-muted">{m}</p>

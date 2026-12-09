@@ -16,7 +16,7 @@ const ICONS: Record<AvatarId, string> = {
 
 export function ProfileAvatar({ avatarId = "sun" }: { avatarId?: AvatarId }) {
   return (
-    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xl dark:bg-brand-700/20">
+    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xl">
       {ICONS[avatarId]}
     </span>
   );

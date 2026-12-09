@@ -29,7 +29,13 @@ export interface Supplement {
   paused?: boolean;
 }
 
-export interface FoodPrefs { allergies: string[]; avoid: string[]; regions: string[]; unavailable: string[] }
+export interface FoodPrefs {
+  allergies: string[]; avoid: string[]; regions: string[]; unavailable: string[];
+  /** Meal ids the person swiped right on: planned more often. */
+  liked?: string[];
+  /** Meal ids the person skipped: planned less often, never banned. */
+  skipped?: string[];
+}
 /** A food added to a planned meal: a dish id and how many of its units. */
 export interface ExtraDish { dish: string; n: number }
 /**

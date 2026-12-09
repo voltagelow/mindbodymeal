@@ -330,12 +330,35 @@ export function pickMeal(type: MealType, who: Eater, goalKcal: number, seed: num
     if (liked.length >= 3) pool = liked;
   }
   if (!pool.length) return null;
-  if (!goalProtein) return sizeMeal(pool[seed % pool.length], goalKcal);
+  if (!goalProtein) { const list = byTaste(pool, who); return sizeMeal(list[seed % list.length], goalKcal); }
   // Keep the meals that fit the calorie and protein goals best, and still vary the day.
-  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein))
-    .sort((x, y) => fitGap(x.kcal, x.protein, goalKcal, goalProtein) - fitGap(y.kcal, y.protein, goalKcal, goalProtein));
+  const gap = (x: PlannedMeal) => fitGap(x.kcal, x.protein, goalKcal, goalProtein);
+  const sized = pool.map((m) => sizeMeal(m, goalKcal, {}, goalProtein)).sort((x, y) => gap(x) - gap(y));
   const top = sized.slice(0, Math.max(3, Math.ceil(sized.length / 2)));
-  return top[seed % top.length];
+  // A liked meal that fits nearly as well still gets a place.
+  const cutoff = gap(top[top.length - 1]) + 0.1;
+  const liked = new Set(who.food.liked ?? []);
+  for (const x of sized.slice(top.length)) if (liked.has(x.id) && gap(x) <= cutoff) top.push(x);
+  const list = byTaste(top, who);
+  return list[seed % list.length];
+}
+
+/** Dishes that go with almost anything, so liking a meal with roti says nothing about roti. */
+const STAPLES = new Set(["roti", "rice", "salad", "jowar_roti", "curd", "toast"]);
+
+/**
+ * Repeats meals by how much the person likes them, so rotating by seed lands on them more often:
+ * a liked meal 3 times, one sharing a main dish with a liked meal 2 times, others once.
+ * Skipped meals are left out while at least 3 others remain. With no swipes, the list is unchanged.
+ */
+export function byTaste<T extends { id: string }>(meals: T[], who: Eater): T[] {
+  const liked = new Set(who.food.liked ?? []), skipped = new Set(who.food.skipped ?? []);
+  if (!liked.size && !skipped.size) return meals;
+  const mains = (id: string) => id.split("-").filter((d) => !STAPLES.has(d));
+  const likedMains = new Set([...liked].flatMap(mains));
+  const kept = meals.filter((m) => !skipped.has(m.id));
+  const base = kept.length >= 3 ? kept : meals;
+  return base.flatMap((m) => Array(liked.has(m.id) ? 3 : mains(m.id).some((d) => likedMains.has(d)) ? 2 : 1).fill(m));
 }
 
 export function similarMeals(type: MealType, who: Eater, goalKcal: number, current: PlannedMeal, goalProtein?: number): PlannedMeal[] {

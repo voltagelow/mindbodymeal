@@ -148,11 +148,11 @@ export function AuthPanel() {
     }
   }
 
-  const input = "mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2";
-  const btn = "mt-4 rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
+  const input = "mt-1 w-full rounded-2xl border border-line bg-soft px-4 py-3 text-base outline-none focus:border-brand-600";
+  const btn = "mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand-600 px-6 text-[15px] font-semibold text-on-brand hover:bg-brand-700 disabled:opacity-40";
 
   return (
-    <div className="rounded-2xl border border-line bg-card p-6 text-sm">
+    <div className="text-[15px]">
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-950 dark:text-red-200">{error}</p>}
       {phase === "loading" && <p className="text-muted">Loading…</p>}
       {phase === "signedIn" && user && (
@@ -164,10 +164,10 @@ export function AuthPanel() {
       )}
       {phase === "signedOut" && (
         <form onSubmit={sendLink}>
-          <label className="block font-medium">Email
+          <label className="block text-[13px] font-medium">Email address
             <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
           </label>
-          <button disabled={busy} className={btn}>Email me a sign-in link</button>
+          <button disabled={busy} className={btn}>Send sign-in link</button>
         </form>
       )}
       {phase === "sent" && (
@@ -183,7 +183,7 @@ export function AuthPanel() {
       {phase === "needEmail" && (
         <form onSubmit={confirmEmail}>
           <p className="text-muted">To finish signing in, confirm the email address this link was sent to.</p>
-          <label className="mt-3 block font-medium">Email
+          <label className="mt-3 block text-[13px] font-medium">Email address
             <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
           </label>
           <button disabled={busy} className={btn}>Confirm and sign in</button>

@@ -228,41 +228,41 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!profile) return <Onboarding />;
 
+  const signedIn = account.status === "ready";
+  const isActive = (href: string) => path === href || (href === "/app" && path === "/app/log");
   return (
-    <div className="flex flex-1 flex-col md:flex-row">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-card p-5 md:flex">
-        <Logo href="/app" />
-        <nav className="mt-10 flex flex-col gap-1">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href || (n.href === "/app" && path === "/app/log") ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
-              <Icon name={n.icon} />{n.label}
-            </Link>
-          ))}
-          {EXTRA.map((n) => (
-            <Link key={n.href} href={n.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${path === n.href ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted hover:bg-bg hover:text-fg"}`}>
-              <Icon name={n.icon} />{n.label}
-              {n.optional && <span className="ml-auto text-xs font-normal">Optional</span>}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-auto text-xs text-muted">Hi {profile.name} 👋<br />
-          {account.status === "ready" ? "Your profile and everything you log are saved to your account." : "Your data is stored on this device."}
-          {account.status === "ready" ? <p className="mt-3 truncate">Signed in as {getFirebaseAuth()?.currentUser?.email ?? "your account"}</p> : <div className="mt-3"><Link href="/signin" className="hover:text-fg">Sign in</Link></div>}
-          <div className="mt-3 flex gap-3">
-            <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
-            <a href="https://shubham-joshi.com/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">Developer</a>
+    <div className="flex min-h-screen flex-1 flex-col">
+      <header className="sticky top-0 z-20 w-full border-b border-line bg-bg/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:gap-8 md:px-8">
+          <div className="flex items-center gap-8">
+            <Logo href="/app" small />
+            <nav aria-label="App sections" className="hidden items-center gap-6 md:flex">
+              {NAV.map((n) => (
+                <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}
+                  className={`border-b-2 py-1 text-[15px] font-semibold ${isActive(n.href) ? "border-brand-600 text-brand-600" : "border-transparent text-muted hover:text-fg"}`}>
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-2 md:gap-4">
+            <span className="hidden text-[13px] text-muted lg:block" title={signedIn ? `Signed in as ${getFirebaseAuth()?.currentUser?.email ?? "your account"}` : undefined}>
+              {signedIn ? "Saved to your account" : "Saved on this device"}
+            </span>
+            {EXTRA.map((n) => (
+              <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[13px] font-semibold ${path === n.href ? "bg-brand-100 text-brand-700" : "text-muted hover:bg-soft hover:text-fg"}`}>
+                <Icon name={n.icon} className="h-4 w-4" /><span className={n.optional ? "hidden sm:inline" : ""}>{n.label}</span>
+              </Link>
+            ))}
+            {!signedIn && (
+              <Link href="/signin" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line bg-card px-4 text-[13px] font-semibold hover:bg-soft md:text-[15px]"><span className="sm:hidden">Sync</span><span className="hidden sm:inline">Save &amp; sync</span></Link>
+            )}
           </div>
         </div>
-      </aside>
+      </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">
-        <div className="mb-4 flex justify-end gap-2 md:hidden">
-          <Link href="/app/profile/supplements" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Supplements</Link>
-          {account.status === "guest" && <Link href="/signin" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Sign in</Link>}
-          <Link href="/app/profile" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm">Profile</Link>
-        </div>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8">
         {syncUid && sync.message && <p role="alert" className="mb-4 rounded-xl border border-line bg-card p-3 text-sm text-protein">{sync.message}</p>}
         {syncUid && (sync.pending || sync.offline) && (
           <p role="status" className="mb-4 text-xs text-muted">
@@ -275,12 +275,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <p className="mb-4 rounded-xl border border-line bg-card p-3 text-xs text-muted">Earlier meals or water saved on this device are still here, but aren&apos;t part of your account yet. Import is coming soon.</p>
         )}
         {children}
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[13px] text-muted">
+          <span>Hi {profile.name}. Nutrition estimates are approximate and not medical advice.</span>
+          <span className="flex gap-4">
+            <a href="https://www.linkedin.com/in/shubham-joshi92/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">LinkedIn</a>
+            <a href="https://shubham-joshi.com/" target="_blank" rel="noopener noreferrer" className="hover:text-fg">Developer</a>
+          </span>
+        </footer>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-around border-t border-line bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur md:hidden">
+      <nav aria-label="App sections" className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-around border-t border-line bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur md:hidden">
         {NAV.map((n) => (
-            <Link key={n.href} href={n.href}
-              className={`flex flex-col items-center gap-0.5 px-2 text-[11px] font-medium ${(path === n.href || (n.href === "/app" && path === "/app/log")) ? "text-brand-600" : "text-muted"}`}>
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}
+              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-semibold ${isActive(n.href) ? "text-brand-600" : "text-muted"}`}>
               <Icon name={n.icon} />{n.label}
             </Link>
         ))}

@@ -26,7 +26,7 @@ export function AddFood({ who, onAdd, onClose }: { who: Eater; onAdd: (dish: str
           return (
             <li key={d}>
               <button type="button" onClick={() => onAdd(d, usualAmount(d))} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-bg">
-                <span>{isMyFood(d) && <span className="mr-1 rounded bg-brand-100 px-1.5 text-xs text-brand-700 dark:bg-brand-700/30 dark:text-brand-100">Yours</span>}<span className="font-medium">{f.name}</span> <span className="text-muted">{f.qty}</span></span>
+                <span>{isMyFood(d) && <span className="mr-1 rounded bg-brand-100 px-1.5 text-xs text-brand-700">Yours</span>}<span className="font-medium">{f.name}</span> <span className="text-muted">{f.qty}</span></span>
                 <span className="shrink-0 text-xs tabular-nums text-muted">{f.kcal} kcal · {Math.round(f.protein)} g protein</span>
               </button>
             </li>

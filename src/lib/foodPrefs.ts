@@ -23,5 +23,15 @@ export function parseFoodPrefs(v: unknown): FoodPrefs | null {
   const avoid = list(v.avoid, 20, (x) => x.trim().length > 0 && x.length <= 40);
   const regions = list(v.regions, 4, (x) => Object.hasOwn(REGIONS, x));
   const unavailable = list(v.unavailable, 60, (x) => /^[a-z_]{1,30}$/.test(x));
-  return allergies && avoid && regions && unavailable ? { allergies, avoid, regions, unavailable } : null;
+  if (!allergies || !avoid || !regions || !unavailable) return null;
+  const prefs: FoodPrefs = { allergies, avoid, regions, unavailable };
+  // Meal ids from the swipe deck. Optional, so older saved profiles still load.
+  const mealIds = (x: unknown) => list(x, 80, (id) => /^[a-z0-9_-]{1,120}$/.test(id));
+  for (const key of ["liked", "skipped"] as const) {
+    if (v[key] === undefined) continue;
+    const ids = mealIds(v[key]);
+    if (!ids) return null;
+    if (ids.length) prefs[key] = ids;
+  }
+  return prefs;
 }
