@@ -48,7 +48,7 @@ export default function Ask() {
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.role === "user" ? "bg-brand-600 text-white" : "border border-line bg-card"}`}>{m.text}</div>
+            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.role === "user" ? "bg-brand-600 text-on-brand" : "border border-line bg-card"}`}>{m.text}</div>
           </div>
         ))}
         {busy && <div className="w-16 animate-pulse rounded-2xl border border-line bg-card px-4 py-3 text-sm">…</div>}
@@ -58,7 +58,7 @@ export default function Ask() {
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="sticky bottom-24 mt-4 flex gap-2 md:bottom-4">
         {speech.supported && (
           <button type="button" onClick={speech.listening ? speech.stop : speech.start} aria-label="Ask by voice"
-            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-white ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}><Icon name="mic" className="mx-auto h-5 w-5" /></button>
+            className={`relative isolate h-12 w-12 shrink-0 rounded-full text-on-brand ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600"}`}><Icon name="mic" className="mx-auto h-5 w-5" /></button>
         )}
         <input value={speech.listening ? speech.interim : q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about food or fitness…"
           aria-label="Your question" maxLength={800} className="min-w-0 flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />

@@ -10,7 +10,7 @@ import { INGREDIENTS, matchIngredients, type IngredientId } from "@/lib/meals";
 import type { Diet, Profile } from "@/lib/types";
 import { Btn, Card } from "@/components/ui";
 
-const pill = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20" : "border-line"}`;
+const pill = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? "border-brand-500 bg-brand-50" : "border-line"}`;
 const toggle = (xs: string[], x: string) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
 export default function FoodPage() {
@@ -41,7 +41,7 @@ export default function FoodPage() {
     try {
       const pending = word.trim().slice(0, 40);
       const words = pending && avoid.length < 20 ? [...new Set([...avoid, pending])] : avoid;
-      const next: Profile = { ...profile, diet, food: { allergies, avoid: words, regions, unavailable } };
+      const next: Profile = { ...profile, diet, food: { ...profile.food, allergies, avoid: words, regions, unavailable } };
       const user = getFirebaseAuth()?.currentUser;
       if (user) await saveAccountProfile(user.uid, next);
       actions.setProfile(next);

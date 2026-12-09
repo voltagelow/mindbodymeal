@@ -23,7 +23,7 @@ const MEALS: MealType[] = ["breakfast", "lunch", "snack", "dinner"];
 const EXAMPLES = ["Two eggs, toast with butter and a coffee", "150g chicken with rice and broccoli", "Dal with 2 roti and salad", "Greek yogurt with berries"];
 
 type Tab = "food" | "activity" | "body";
-const TITLES: Record<Tab, string> = { food: "Add a meal", activity: "Add activity", body: "Body and mind" };
+const TITLES: Record<Tab, string> = { food: "What did you eat?", activity: "Add activity", body: "Body and mind" };
 const now = () => Date.now();
 const newId = () => crypto.randomUUID();
 
@@ -121,10 +121,13 @@ function Log({ query }: { query: string }) {
   }
 
   return (
-    <div className="space-y-5">
-      <Link href={`/app?day=${day}`} className="text-sm text-muted hover:text-fg">← Back to Today</Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{editing ? "Edit meal" : planItem ? "What did you have instead?" : TITLES[tab]}</h1>
+    <div className="flex flex-col gap-5">
+      <Link href={`/app?day=${day}`} className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-muted hover:text-fg"><Icon name="arrowLeft" className="h-4 w-4" /> Back to today&apos;s plan</Link>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-balance text-[28px] font-bold leading-[34px] md:text-[40px] md:leading-[46px]">{editing ? "Edit meal" : planItem ? "What did you have instead?" : TITLES[tab]}</h1>
+          {tab === "food" && !editing && <p className="text-pretty text-base text-muted md:text-lg">Speak naturally or type your meal. We&apos;ll estimate portions, calories and nutrients.</p>}
+        </div>
         {!locked && <DayPicker day={day} onChange={setDay} />}
       </div>
 
@@ -136,32 +139,40 @@ function Log({ query }: { query: string }) {
       <div className="flex flex-wrap gap-2">
         {MEALS.map((m) => (
           <button key={m} disabled={!!planItem} onClick={() => { setMeal(m); setAsking(false); }}
-            className={`min-h-11 rounded-full px-4 text-sm capitalize ${meal === m ? "bg-brand-600 text-white" : "bg-card ring-1 ring-line"}`}>{m}</button>
+            aria-pressed={meal === m} className={`inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-[13px] font-semibold capitalize ${meal === m ? "bg-brand-100 text-brand-700" : "border border-line bg-card text-muted hover:bg-soft"}`}>{meal === m && <Icon name="check" className="h-4 w-4" />}{m}</button>
         ))}
       </div>
 
-      <Card className="flex flex-col items-center py-8 text-center">
-        {speech.supported ? (
-          <>
-            <button onClick={speech.listening ? speech.stop : speech.start} aria-label={speech.listening ? "Stop listening" : "Start voice input"}
-              className={`relative isolate flex h-24 w-24 items-center justify-center rounded-full text-4xl text-white shadow-lg transition ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600 hover:scale-105"}`}>
-              {speech.listening ? "■" : <Icon name="mic" className="h-10 w-10" />}
+      <section className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5 shadow-float md:p-6">
+        <form onSubmit={(e) => { e.preventDefault(); analyze(); }} className="flex items-start gap-4">
+          {speech.supported && (
+            <button type="button" onClick={speech.listening ? speech.stop : speech.start} aria-label={speech.listening ? "Stop listening" : "Start voice input"}
+              className={`relative isolate inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-on-brand ${speech.listening ? "pulse-ring bg-brand-500" : "bg-brand-600 hover:bg-brand-700"}`}>
+              {speech.listening ? <span aria-hidden className="h-4 w-4 rounded-sm bg-current" /> : <Icon name="mic" className="h-7 w-7" />}
             </button>
-            <p className="mt-5 min-h-6 text-muted">
-              {speech.listening ? (speech.interim || "Listening… say what you ate") : "Tap and say what you ate"}
-            </p>
-            {speech.error && <p className="mt-1 text-sm text-protein">{speech.error}</p>}
-          </>
-        ) : (
-          <p className="text-sm text-muted">Voice input isn&apos;t supported in this browser. Type below instead (Chrome, Edge and Safari support voice).</p>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <label htmlFor="meal-text" className="text-[13px] font-medium text-muted">
+              {speech.listening ? (speech.interim || "Listening… say what you ate") : speech.supported ? "Say or type what you ate" : "Type what you ate"}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input id="meal-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="2 rotis, a bowl of dal and 1 cup chai"
+                className="min-w-0 flex-1 rounded-2xl border border-line bg-soft px-4 py-3 text-base outline-none focus:border-brand-600" />
+              <Btn disabled={busy || !text.trim()}>{busy ? "…" : "Analyze"}</Btn>
+            </div>
+            {speech.error && <p className="text-sm text-protein">{speech.error}</p>}
+            {!speech.supported && <p className="text-[13px] text-muted">Voice input isn&apos;t supported in this browser. Chrome, Edge and Safari support it.</p>}
+          </div>
+        </form>
+        {!items && !busy && (
+          <div className="flex flex-wrap items-center gap-1 border-t border-line pt-3">
+            <span className="mr-1 text-[11px] font-medium text-muted">Quick examples:</span>
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" onClick={() => { setText(ex); analyze(ex); }} className="rounded-full border border-line bg-card px-3 py-2 text-[13px] font-medium hover:bg-brand-50">“{ex}”</button>
+            ))}
+          </div>
         )}
-      </Card>
-
-      <form onSubmit={(e) => { e.preventDefault(); analyze(); }} className="flex gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="…or type it: 2 eggs and a banana"
-          className="flex-1 rounded-full border border-line bg-card px-5 py-3 outline-none focus:border-brand-500" />
-        <Btn disabled={busy || !text.trim()}>{busy ? "…" : "Analyze"}</Btn>
-      </form>
+      </section>
 
       {!busy && (profile?.myFoods?.length ?? 0) > 0 && (
         <div>
@@ -169,7 +180,7 @@ function Log({ query }: { query: string }) {
           <div className="mt-2 flex flex-wrap gap-2">
             {profile!.myFoods!.map((f) => (
               <button key={f.id} type="button" onClick={() => { syncMyFoods(profile!.myFoods); setErr(""); setItems((xs) => [...(xs ?? []), dishFood(f.id, 1)]); }}
-                className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-400">+ {f.name}</button>
+                className="min-h-10 rounded-full border border-line bg-card px-3 py-1.5 text-[13px] font-medium hover:bg-brand-50">+ {f.name}</button>
             ))}
           </div>
         </div>
@@ -194,21 +205,13 @@ function Log({ query }: { query: string }) {
 
       {!items && !busy && <GhostBtn onClick={addRow}>Enter it by hand</GhostBtn>}
 
-      {!items && !busy && (
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((ex) => (
-            <button key={ex} onClick={() => { setText(ex); analyze(ex); }} className="rounded-full bg-bg px-3 py-1.5 text-xs text-muted ring-1 ring-line hover:text-fg">“{ex}”</button>
-          ))}
-        </div>
-      )}
-
       {busy && <Card className="animate-pulse text-muted">Working out the nutrition…</Card>}
       {err && <p role="alert" className="text-sm text-protein">{err}</p>}
 
       {items && items.length > 0 && (
         <Card>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">{source ? "Check your meal" : "Your food"}</h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">{source ? `Detected items (${items.length})` : "Your food"}</h2>
             <span className="text-xs text-muted">{source === "ai" ? "AI estimate" : source ? "Estimate" : ""}</span>
           </div>
           {notes.length > 0 && <ul role="status" className="mb-2 space-y-1 rounded-xl bg-bg p-3 text-sm">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -220,7 +223,7 @@ function Log({ query }: { query: string }) {
                 <li key={idx} className="py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium">{i.name || "New food"}</p>
+                      <p className="text-base font-semibold">{i.name || "New food"}</p>
                       <p className="text-sm text-muted">{i.kcal} kcal · {i.protein} g protein</p>
                     </div>
                     {step ? (
@@ -281,8 +284,8 @@ function Log({ query }: { query: string }) {
               </div>
             </div>
           )}
-          {!asking && !big.length && <div className="mt-4 flex items-center justify-between">
-            <span className="text-lg font-semibold tabular-nums">Total {total} kcal</span>
+          {!asking && !big.length && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <span className="text-lg font-semibold text-brand-600 tabular-nums">Total {total} kcal</span>
             <div className="flex gap-2">
               <GhostBtn onClick={() => { if (locked) router.push(`/app?day=${day}`); else { setItems(null); setText(""); setNotes([]); setOpen(null); } }}>Discard</GhostBtn>
               <Btn onClick={() => save()}>{editing ? "Save changes" : `Add to ${meal}`}</Btn>

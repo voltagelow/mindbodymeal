@@ -38,7 +38,7 @@ export function NextUp({ profile, day, items, record, entries, eaten, target }: 
           <p className="text-sm text-muted tabular-nums">≈ {next.kcal} kcal · {Math.round(next.protein ?? 0)} g protein</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => { try { setError(""); markPlanItem(day, next, "done"); } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); } }}
-              className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">I ate this</button>
+              className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-medium text-on-brand hover:bg-brand-700">I ate this</button>
             <Link href={`/app/log?day=${day}&meal=${next.meal}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-medium hover:border-brand-400">I ate something else</Link>
           </div>
           {error && <p role="alert" className="mt-2 text-sm text-protein">{error}</p>}

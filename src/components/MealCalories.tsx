@@ -14,7 +14,7 @@ export function MealCalories({ entries, meal, day, onRemove }: { entries: Entry[
   const most = kcal > 0 && kcal === Math.max(...totals) && totals.filter((n) => n > 0).length > 1;
   return (
     <div className="mt-2">
-      <p className={`text-xs tabular-nums ${most ? "font-semibold text-brand-700 dark:text-brand-400" : "text-muted"}`}>Eaten {kcal.toLocaleString()} kcal{most && " · Most"}</p>
+      <p className={`text-xs tabular-nums ${most ? "font-semibold text-brand-700" : "text-muted"}`}>Eaten {kcal.toLocaleString()} kcal{most && " · Most"}</p>
       <ul className="mt-1 divide-y divide-line">
         {mine.map((e) => {
           const names = e.items.map((i) => `${i.name}, ${i.qty}`).join(" · ") || e.text;

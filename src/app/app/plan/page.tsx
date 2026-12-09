@@ -112,7 +112,7 @@ export default function Plan() {
         <div role="group" aria-label="Day to plan" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {week.map((d) => (
             <button key={d} type="button" onClick={() => { setDay(d); setOpen(null); setError(""); }} aria-pressed={d === day}
-              className={`min-h-11 shrink-0 rounded-full border px-3 text-sm font-medium ${d === day ? "border-brand-500 bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-line text-muted"}`}>
+              className={`min-h-11 shrink-0 rounded-full border px-3 text-sm font-medium ${d === day ? "border-brand-500 bg-brand-100 text-brand-700" : "border-line text-muted"}`}>
               {label(d)}
             </button>
           ))}
@@ -157,7 +157,7 @@ export default function Plan() {
               {done(i) !== null && done(i) !== i.title.slice(0, 120) ? null : i.planned
                 ? <ul className="mt-2 space-y-1 text-sm text-muted">{i.planned.portions.map((p, k) => (
                     <li key={`${p.dish}-${k}`} className="flex items-center justify-between gap-3">
-                      <span className="min-w-0">{p.extra && <span className="mr-1 rounded bg-brand-100 px-1.5 text-xs text-brand-700 dark:bg-brand-700/30 dark:text-brand-100">Added</span>}{p.food.name}: {p.food.qty}</span>
+                      <span className="min-w-0">{p.extra && <span className="mr-1 rounded bg-brand-100 px-1.5 text-xs text-brand-700">Added</span>}{p.food.name}: {p.food.qty}</span>
                       {editable(i) && (
                         <span className="flex shrink-0 items-center gap-1.5">
                           <button type="button" aria-label={`Less ${p.food.name}`} disabled={p.n <= DISHES[p.dish].step} onClick={() => resize(i, k, p.n - DISHES[p.dish].step)} className={step("")}>−</button>
