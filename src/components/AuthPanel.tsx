@@ -153,7 +153,7 @@ export function AuthPanel() {
 
   return (
     <div className="text-[15px]">
-      {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-950 dark:text-red-200">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
       {phase === "loading" && <p className="text-muted">Loading…</p>}
       {phase === "signedIn" && user && (
         <>

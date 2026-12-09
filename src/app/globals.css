@@ -2,9 +2,10 @@
 
 /*
  * MindBodyMeal design system (from the Stitch project): botanical greens on warm sage-white surfaces.
- * Every colour is a variable with a light and a dark value, so a class like text-brand-600 reads well in both.
+ * Light theme only (white and forest green), matching the Stitch screens.
  */
 :root {
+  color-scheme: light;
   /* Surfaces and text */
   --bg: #f6fbf3; --card: #ffffff; --soft: #f0f5ed; --fg: #181d18; --muted: #3f4940; --line: #becabd;
   /* Greens: 600 is the main action colour, 100 the selected-chip fill, 50 a soft tint */
@@ -12,18 +13,9 @@
   --on-brand: #ffffff;
   /* Protein and warm callouts */
   --tertiary: #8d3340;
+  --secondary: #44664c;
   --shadow-float: 0 20px 50px -12px rgba(0, 57, 27, 0.1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1510; --card: #1c211c; --soft: #181d18; --fg: #dfe4dc; --muted: #becabd; --line: #3f4940;
-    --brand-50: #181d18; --brand-100: #2c4e36; --brand-400: #4e9a68; --brand-500: #7cda99; --brand-600: #7cda99; --brand-700: #a6ffbe;
-    --on-brand: #00391b;
-    --tertiary: #ffb2b8;
-    --shadow-float: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
-  }
-}
-
 @theme inline {
   --font-sans: var(--font-body);
   --font-display: var(--font-heading);
@@ -37,6 +29,7 @@
   --color-on-brand: var(--on-brand);
   --color-protein: var(--tertiary);
   --color-tertiary: var(--tertiary);
+  --color-secondary: var(--secondary);
   --color-carbs: #3b82c4;
   --color-fat: #c28a12;
   /* Nutrient status. Always shown with an icon and a word, never colour alone. */

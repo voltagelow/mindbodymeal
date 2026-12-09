@@ -324,3 +324,13 @@ test("Today's Next card logs the planned meal in one tap, and a past meal can be
   await expect(page.getByText("166 kcal").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a diet picked on the landing page is already chosen in setup", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.removeItem("mbm:v1"); } });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jain" }).click();
+  await expect(page.getByRole("button", { name: "Jain" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: /Build my meal plan/ }).click();
+  await expect(page.getByText("Step 1 of 4 · Dietary preferences")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Jain/ })).toHaveAttribute("aria-checked", "true");
+});

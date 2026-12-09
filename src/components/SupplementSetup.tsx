@@ -268,7 +268,7 @@ export function SupplementSetup() {
       <p className="mt-5 text-xs text-muted">This tracks what you enter. It doesn&apos;t say what&apos;s safe for you or check if supplements or medicines mix well. Ask a doctor or pharmacist.</p>
       {(changed || list.length > 0) && (
         <div className="sticky bottom-24 z-10 mt-4 rounded-2xl border border-line bg-card p-3 shadow-lg md:bottom-4">
-          {error && <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-200">{error}</p>}
+          {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
           <div className="flex items-center justify-between gap-3">
             <Link href="/app" className="text-sm text-muted underline underline-offset-4">{changed ? "Cancel" : "Back to Today"}</Link>
             <span className="text-xs text-muted">{changed ? "Not saved yet" : "All saved"}</span>
