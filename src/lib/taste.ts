@@ -5,7 +5,13 @@ import { mealAmounts, MIN_MEASURED } from "./nutrition/analyse.ts";
 import { NUTRIENTS, targetOf, type NutrientKey } from "./nutrition/nutrients.ts";
 import type { FoodPrefs, MealType } from "./types.ts";
 
-export interface TasteCard { mealId: string; type: MealType; title: string; kcal: number; protein: number; richIn: string[] }
+export interface TasteCard {
+  mealId: string; type: MealType; title: string; kcal: number; protein: number;
+  /** Up to two nutrients one portion gives a lot of, the wanted ones first. */
+  richIn: string[];
+  /** The wanted (`focus`) nutrients this meal is rich in, such as ones the person has been low on. */
+  fills: string[];
+}
 
 /** Which meals the deck shows, in order: a mix of the day, so a few swipes say a lot. */
 const SLOTS: MealType[] = ["breakfast", "lunch", "dinner", "snack", "breakfast", "lunch", "dinner", "snack", "lunch", "dinner"];
@@ -38,7 +44,8 @@ export function tasteDeck(who: Eater, sex: "male" | "female", count = 8, focus: 
     used.add(pick.m.id); seenMain.add(pick.main); seenSource.add(pick.source); seenRegion.add(pick.m.region);
     cards.push(pick.card.card);
   }
-  return cards;
+  // Meals that fill a gap go first; the rest keep their mixed order.
+  return focus.length ? [...cards.filter((c) => c.fills.length), ...cards.filter((c) => !c.fills.length)] : cards;
 }
 
 /** The dish giving the most protein, and what that protein comes from: an animal food, soy, milk, or pulses. */
@@ -61,11 +68,12 @@ function cardOf(meal: Parameters<typeof sizeMeal>[0], type: MealType, sex: "male
     .map((info) => ({ info, share: (a.amount[info.key] ?? 0) / targetOf(info, sex, CARD_KCAL) }))
     .filter((x) => x.share >= 0.4)
     .sort((x, y) => y.share - x.share);
-  const focusHits = rich.filter((x) => focus.includes(x.info.key)).length;
+  const hits = rich.filter((x) => focus.includes(x.info.key));
+  const focusHits = hits.length;
   const shown = [...rich.filter((x) => focus.includes(x.info.key)), ...rich.filter((x) => !focus.includes(x.info.key))].slice(0, 2);
   return {
     focusHits,
-    card: { mealId: meal.id, type, title: planned.title, kcal: planned.kcal, protein: planned.protein, richIn: shown.map((x) => x.info.name) },
+    card: { mealId: meal.id, type, title: planned.title, kcal: planned.kcal, protein: planned.protein, richIn: shown.map((x) => x.info.name), fills: hits.map((x) => x.info.name) },
   };
 }
 

@@ -79,7 +79,11 @@ export function SwipeDeck({ cards, onSwipe, onUndo, done }: {
               </div>
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
                 <span className="text-[13px] font-medium tabular-nums">{card.kcal} kcal · {card.protein} g protein</span>
-                {card.richIn.length > 0 && (
+                {card.fills.length > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-1 text-[11px] font-semibold text-brand-700">
+                    <Icon name="sparkle" className="h-3.5 w-3.5" /> Helps your low {card.fills.join(" and ")}
+                  </span>
+                ) : card.richIn.length > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-1 text-[11px] font-medium text-muted">
                     <Icon name="shield" className="h-3.5 w-3.5" /> Rich in {card.richIn.join(" and ")}
                   </span>
